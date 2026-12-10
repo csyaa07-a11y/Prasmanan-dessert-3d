@@ -30,6 +30,11 @@ jobs:
 
       - name: Prepare Capacitor Android
         run: |
+          if [ ! -d "www" ]; then
+            mkdir -p www
+            cp -r . www/ 2>/dev/null || true
+            rm -rf www/.git www/.github www/android www/node_modules www/www
+          fi
           rm -rf android
           npx cap add android
           npx cap sync android
