@@ -17,6 +17,12 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
       - name: Prepare web assets
         run: |
           mkdir -p www
@@ -41,3 +47,4 @@ jobs:
         with:
           name: prasmanan-dessert-3d-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
+
