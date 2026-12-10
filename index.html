@@ -1,0 +1,4928 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Prasmanan Dessert 3D - Mukbang Buffet</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e8dce4;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    #game-root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #f3e8ef 0%, #e4d4df 100%);
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .hud-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #e7b8cc;
+      box-shadow: 0 6px 18px rgba(132, 74, 98, 0.13);
+      color: #3d2436;
+      font-size: 12.5px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .hud-2x2 {
+      display: inline-grid;
+      grid-template-columns: repeat(2, 10px);
+      grid-template-rows: repeat(2, 10px);
+      gap: 3px;
+      padding: 4px;
+      border-radius: 8px;
+      background: #fff3f7;
+      border: 1px solid #e6bccd;
+    }
+
+    .hud-2x2-slot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: rgba(224, 172, 192, 0.35);
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+
+    .hud-2x2-slot.filled {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .hud-actions {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 15px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.93);
+    }
+
+    .btn-suap {
+      background: linear-gradient(135deg, #e56893 0%, #ea8d6f 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 6px 16px rgba(196, 86, 124, 0.25);
+    }
+
+    .btn-piring-baru {
+      background: rgba(255, 255, 255, 0.94);
+      color: #67435c;
+      border: 2px solid #dfb9d1;
+      box-shadow: 0 5px 14px rgba(114, 70, 102, 0.12);
+    }
+
+    .btn-stand-toggle {
+      background: rgba(235, 250, 245, 0.95);
+      color: #2c6e5c;
+      border: 2px solid #9fd4c4;
+      box-shadow: 0 5px 14px rgba(56, 122, 104, 0.12);
+    }
+
+    .btn-reset-pos {
+      background: rgba(255, 255, 255, 0.9);
+      color: #55384d;
+      border: 2px solid #e7bfd0;
+      box-shadow: 0 5px 14px rgba(114, 70, 102, 0.1);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #floating-prompt {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -100%);
+      z-index: 25;
+      pointer-events: auto;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      animation: promptBob 1.35s ease-in-out infinite;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    #floating-dessert-name {
+      display: none;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(54, 31, 49, 0.9);
+      border: 1.5px solid rgba(255, 240, 246, 0.92);
+      color: #fff6fa;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      box-shadow: 0 5px 14px rgba(54, 31, 49, 0.22);
+      line-height: 1.15;
+    }
+
+    #floating-prompt.has-dessert-name #floating-dessert-name {
+      display: inline-block;
+    }
+
+    #floating-action-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      background: linear-gradient(135deg, #e56691 0%, #ec84a8 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      box-shadow: 0 8px 20px rgba(182, 66, 106, 0.25);
+      line-height: 1.1;
+    }
+
+    #floating-prompt.mint-mode #floating-action-pill {
+      background: linear-gradient(135deg, #38a387 0%, #5ec0a6 100%);
+      box-shadow: 0 8px 20px rgba(38, 134, 108, 0.24);
+    }
+
+    #floating-prompt.eat-mode #floating-action-pill {
+      background: linear-gradient(135deg, #e27453 0%, #eba266 100%);
+      box-shadow: 0 8px 20px rgba(188, 92, 42, 0.24);
+    }
+
+    #floating-prompt:active #floating-action-pill {
+      transform: scale(0.94);
+    }
+
+    @keyframes promptBob {
+      0%, 100% {
+        margin-top: 0px;
+      }
+      50% {
+        margin-top: -5px;
+      }
+    }
+
+    #toast-banner {
+      position: absolute;
+      top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+      left: 50%;
+      transform: translate(-50%, -8px);
+      z-index: 24;
+      pointer-events: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(58, 34, 52, 0.88);
+      color: #fff8fb;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #joystick-zone {
+      position: absolute;
+      left: max(20px, env(safe-area-inset-left));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.78);
+      border: 2.5px solid rgba(232, 126, 162, 0.8);
+      box-shadow: 0 10px 24px rgba(148, 70, 102, 0.16), inset 0 0 16px rgba(242, 202, 216, 0.65);
+      backdrop-filter: blur(6px);
+      z-index: 22;
+      touch-action: none;
+    }
+
+    #joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 52px;
+      height: 52px;
+      margin-left: -26px;
+      margin-top: -26px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ec729b 0%, #e35484 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 14px rgba(182, 58, 100, 0.25);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+
+    #camera-hint {
+      position: absolute;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      z-index: 18;
+      pointer-events: none;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #e9bccd;
+      color: #654058;
+      font-size: 11.5px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+
+    #recovery-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(238, 214, 224, 0.94);
+      backdrop-filter: blur(6px);
+    }
+
+    #recovery-screen.show {
+      display: flex;
+    }
+
+    .recovery-card {
+      max-width: 420px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.97);
+      border: 2.5px solid #ebb6c9;
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(152, 70, 102, 0.16);
+      color: #3f2538;
+    }
+
+    .recovery-card h2 {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #a83962;
+    }
+
+    .recovery-card p {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #5f4256;
+      margin-bottom: 10px;
+    }
+
+    .recovery-diag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #7c4968;
+      background: #fff2f7;
+      border: 1px solid #ecc6d5;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 16px;
+      word-break: break-word;
+    }
+
+    .recovery-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 22px;
+      background: linear-gradient(135deg, #e56691 0%, #ec84a8 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(182, 66, 106, 0.24);
+    }
+
+    .recovery-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <!-- Main 3D mukbang dessert buffet game container -->
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Arena Prasmanan Dessert 3D"></canvas>
+
+    <!-- Top HUD with 2x2 slot indicators, mukbang bite action, seating & plate controls -->
+    <header class="hud-top">
+      <div class="hud-chip" id="plate-chip">
+        <span aria-hidden="true">🍽️</span>
+        <span id="plate-label-text">Piring: Belum diambil</span>
+        <div class="hud-2x2 hidden" id="hud-2x2-box" aria-hidden="true">
+          <span class="hud-2x2-slot" id="slot-0"></span>
+          <span class="hud-2x2-slot" id="slot-1"></span>
+          <span class="hud-2x2-slot" id="slot-2"></span>
+          <span class="hud-2x2-slot" id="slot-3"></span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="eat-action-btn" class="hud-btn btn-suap hidden">suap</button>
+        <button type="button" id="stand-toggle-btn" class="hud-btn btn-stand-toggle hidden">berdiri</button>
+        <button type="button" id="new-plate-btn" class="hud-btn btn-piring-baru hidden">piring baru</button>
+        <button type="button" id="reset-pos-btn" class="hud-btn btn-reset-pos">posisi awal</button>
+      </div>
+    </header>
+
+    <!-- Non-intrusive toast feedback -->
+    <div id="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- Floating 3D-projected contextual interaction prompt -->
+    <button type="button" id="floating-prompt" aria-label="Interaksi">
+      <span id="floating-dessert-name"></span>
+      <span id="floating-action-pill"></span>
+    </button>
+
+    <!-- Virtual on-screen analog joystick on bottom-left -->
+    <div id="joystick-zone" aria-label="Kontrol analog">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Camera orbit and two-finger pinch-to-zoom guide -->
+    <div id="camera-hint">Geser: putar · Cubit 2 jari: zoom dekat/jauh</div>
+
+    <!-- Self-diagnostic error & recovery overlay -->
+    <div id="recovery-screen" role="dialog" aria-modal="true" aria-labelledby="recovery-title">
+      <div class="recovery-card">
+        <h2 id="recovery-title">Pemulihan Tampilan 3D</h2>
+        <p id="recovery-desc">
+          WebGL atau pustaka Three.js sedang tidak tersedia sementara di pratinjau ini. Klik tombol di bawah untuk memuat ulang adegan 3D secara aman.
+        </p>
+        <div id="recovery-diag" class="recovery-diag">Status: Menunggu inisialisasi WebGL &amp; Three.js</div>
+        <button type="button" id="recovery-retry-btn" class="recovery-btn">Muat Ulang 3D</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. DOM REFERENCES, CONSTANTS & SAFE NUMERIC UTILITIES
+      // =========================================================================
+      const canvas = document.getElementById("game-canvas");
+      const plateLabelText = document.getElementById("plate-label-text");
+      const hud2x2Box = document.getElementById("hud-2x2-box");
+      const slotEls = [
+        document.getElementById("slot-0"),
+        document.getElementById("slot-1"),
+        document.getElementById("slot-2"),
+        document.getElementById("slot-3")
+      ];
+      const eatActionBtn = document.getElementById("eat-action-btn");
+      const standToggleBtn = document.getElementById("stand-toggle-btn");
+      const newPlateBtn = document.getElementById("new-plate-btn");
+      const resetPosBtn = document.getElementById("reset-pos-btn");
+      const floatingPrompt = document.getElementById("floating-prompt");
+      const floatingDessertName = document.getElementById("floating-dessert-name");
+      const floatingActionPill = document.getElementById("floating-action-pill");
+      const toastBanner = document.getElementById("toast-banner");
+      const joystickZone = document.getElementById("joystick-zone");
+      const joystickKnob = document.getElementById("joystick-knob");
+      const recoveryScreen = document.getElementById("recovery-screen");
+      const recoveryDesc = document.getElementById("recovery-desc");
+      const recoveryDiag = document.getElementById("recovery-diag");
+      const recoveryRetryBtn = document.getElementById("recovery-retry-btn");
+
+      const MAX_PLATE_SLOTS = 4;
+      const MAX_TABLE_PLATES = 2;
+      const JOY_MAX_RADIUS = 38;
+      const MAX_DPR = 1.5;
+
+      // Room geometry: X in [-8.2, 8.2], Z in [-7.2, 7.2], floor at y = 0.0
+      const ROOM_BOUNDS = Object.freeze({
+        minX: -8.2,
+        maxX: 8.2,
+        minZ: -7.2,
+        maxZ: 7.2,
+        wallThickness: 0.26,
+        wallHeight: 4.2
+      });
+
+      const AVATAR_RADIUS = 0.36;
+      const AVATAR_MIN_X = ROOM_BOUNDS.minX + 1.65;
+      const AVATAR_MAX_X = ROOM_BOUNDS.maxX - 1.65;
+      const AVATAR_MIN_Z = ROOM_BOUNDS.minZ + 0.95;
+      const AVATAR_MAX_Z = ROOM_BOUNDS.maxZ - 1.85;
+
+      const CAM_WALL_MIN_X = ROOM_BOUNDS.minX + 0.36;
+      const CAM_WALL_MAX_X = ROOM_BOUNDS.maxX - 0.36;
+      const CAM_WALL_MIN_Z = ROOM_BOUNDS.minZ + 0.36;
+      const CAM_WALL_MAX_Z = ROOM_BOUNDS.maxZ - 0.36;
+      const CAM_MIN_Y = 0.38;
+      const CAM_MAX_Y = 3.65;
+
+      // Camera zoom distance bounds: [0.68, 12.5] units
+      // Smaller distance = zoomed closer; larger distance = zoomed farther
+      const CAM_MIN_DIST = 0.68;
+      const CAM_MAX_DIST = 12.5;
+      const CAM_SAFE_FLOOR_DIST = 0.45;
+      const CAM_CLOSE_BLEND_START = 1.85;
+      const CAM_CLOSE_BLEND_END = 0.85;
+
+      const AVATAR_SPAWN = Object.freeze({
+        x: -1.15,
+        y: 0.0,
+        z: 2.35,
+        yaw: 0.0
+      });
+
+      const CHAIR_SPECS = Object.freeze({
+        seatThickness: 0.055,
+        seatTopY: 0.46,
+        seatWidth: 0.54,
+        seatDepth: 0.52,
+        backHeight: 0.42,
+        backThickness: 0.055
+      });
+
+      const MINI_PLATE_SPECS = Object.freeze({
+        radius: 0.19,
+        thickness: 0.022
+      });
+
+      const diningZone = Object.freeze({
+        tableX: 0.4,
+        tableZ: 0.35,
+        tableWidth: 1.66,
+        tableDepth: 1.14,
+        tableTopY: 0.82,
+        chairX: 1.62,
+        chairZ: 0.35,
+        seatTopY: CHAIR_SPECS.seatTopY,
+        interactRadius: 2.55
+      });
+
+      const CAMERA_DEFAULT = Object.freeze({
+        yaw: 0.32,
+        pitch: 0.52,
+        distance: 5.4
+      });
+
+      // Load Three.js from unpkg first, then jsdelivr fallback
+      const THREE_CDN_URLS = Object.freeze([
+        "https://unpkg.com/three@0.128.0/build/three.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
+      ]);
+
+      let toastTimerId = null;
+      let disposed = false;
+      let contextLost = false;
+      let threeLoaderPromise = null;
+      let threeCtx = null;
+      let animFrameId = null;
+      let lastFrameTs = 0;
+      let canvasEventsBound = false;
+      let lifecycleEventsBound = false;
+      let lastDiagnostic = "Status: Menunggu inisialisasi WebGL & Three.js";
+      const proceduralDessertTexCache = Object.create(null);
+
+      function isFiniteNum(v) {
+        return typeof v === "number" && Number.isFinite(v);
+      }
+
+      function clamp(v, min, max) {
+        if (!isFiniteNum(v)) return min;
+        return v < min ? min : v > max ? max : v;
+      }
+
+      function smoothstep01(edge0, edge1, x) {
+        if (!isFiniteNum(x)) return 0;
+        const span = edge1 - edge0;
+        if (Math.abs(span) < 1e-6) return x >= edge1 ? 1 : 0;
+        const t = clamp((x - edge0) / span, 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      function positiveScale(v, fallback) {
+        const base = isFiniteNum(v) && Math.abs(v) > 1e-4 ? Math.abs(v) : (fallback || 1);
+        return Math.max(0.001, base);
+      }
+
+      function showToast(msg) {
+        try {
+          if (!toastBanner) return;
+          toastBanner.textContent = String(msg || "");
+          toastBanner.classList.add("show");
+          if (toastTimerId !== null) {
+            window.clearTimeout(toastTimerId);
+          }
+          toastTimerId = window.setTimeout(function () {
+            toastBanner.classList.remove("show");
+            toastTimerId = null;
+          }, 1900);
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function showRecovery(message, diagText) {
+        try {
+          if (!recoveryScreen) return;
+          if (message && recoveryDesc) {
+            recoveryDesc.textContent = String(message);
+          }
+          if (diagText) {
+            lastDiagnostic = String(diagText);
+          }
+          if (recoveryDiag) {
+            recoveryDiag.textContent = lastDiagnostic;
+          }
+          recoveryScreen.classList.add("show");
+          if (floatingPrompt) {
+            floatingPrompt.style.display = "none";
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function hideRecovery() {
+        try {
+          if (recoveryScreen) {
+            recoveryScreen.classList.remove("show");
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function runSelfCheckDiagnostics() {
+        try {
+          const hasWebGL = hasWebGLSupport();
+          const hasThree = Boolean(window.THREE);
+          const rootEl = document.getElementById("game-root");
+          const rect = rootEl ? rootEl.getBoundingClientRect() : { width: 0, height: 0 };
+          return (
+            "Diagnostik: WebGL=" +
+            (hasWebGL ? "OK" : "TIDAK AKTIF") +
+            " · THREE=" +
+            (hasThree ? "TERMUAT" : "BELUM ADA") +
+            " · Viewport=" +
+            Math.round(rect.width) +
+            "x" +
+            Math.round(rect.height) +
+            " · " +
+            lastDiagnostic
+          );
+        } catch (err) {
+          return "Diagnostik error: " + (err && err.message ? String(err.message) : "gagal");
+        }
+      }
+
+      function hasWebGLSupport() {
+        try {
+          if (!window.WebGLRenderingContext) {
+            lastDiagnostic = "WebGLRenderingContext tidak tersedia.";
+            return false;
+          }
+          const testCanvas = document.createElement("canvas");
+          if (!testCanvas) {
+            lastDiagnostic = "Gagal membuat canvas pengujian WebGL.";
+            return false;
+          }
+          const gl =
+            testCanvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
+            testCanvas.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ||
+            testCanvas.getContext("experimental-webgl", { failIfMajorPerformanceCaveat: false });
+          if (!gl) {
+            lastDiagnostic = "Konteks WebGL tidak dapat dibuat.";
+            return false;
+          }
+          lastDiagnostic = "Konteks WebGL siap digunakan.";
+          return true;
+        } catch (err) {
+          lastDiagnostic =
+            "WebGL error: " + (err && err.message ? String(err.message) : "tidak diketahui");
+          return false;
+        }
+      }
+
+      // =========================================================================
+      // 2. THREE.JS LOADER (UNPKG FIRST, THEN JSDELIVR FALLBACK)
+      // =========================================================================
+      function loadScriptFromUrl(url) {
+        return new Promise(function (resolve, reject) {
+          try {
+            const script = document.createElement("script");
+            script.src = url;
+            script.async = true;
+            script.crossOrigin = "anonymous";
+
+            let settled = false;
+            const timeoutId = window.setTimeout(function () {
+              if (settled) return;
+              settled = true;
+              reject(new Error("Timeout memuat " + url));
+            }, 9000);
+
+            script.onload = function () {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timeoutId);
+              if (window.THREE) {
+                lastDiagnostic = "Three.js dimuat dari " + url;
+                resolve(window.THREE);
+              } else {
+                reject(new Error("Window THREE kosong dari " + url));
+              }
+            };
+
+            script.onerror = function () {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timeoutId);
+              reject(new Error("Gagal memuat skrip dari " + url));
+            };
+
+            (document.head || document.documentElement).appendChild(script);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function ensureThreeLibrary(forceRetry) {
+        if (!forceRetry && window.THREE) {
+          lastDiagnostic = "Three.js siap di memori.";
+          return Promise.resolve(window.THREE);
+        }
+        if (!forceRetry && threeLoaderPromise) {
+          return threeLoaderPromise;
+        }
+
+        let chain = Promise.reject(new Error("Mulai memuat Three.js"));
+        for (let i = 0; i < THREE_CDN_URLS.length; i++) {
+          const cdnUrl = THREE_CDN_URLS[i];
+          chain = chain.catch(function () {
+            if (window.THREE && !forceRetry) {
+              return window.THREE;
+            }
+            return loadScriptFromUrl(cdnUrl);
+          });
+        }
+
+        threeLoaderPromise = chain.catch(function (err) {
+          threeLoaderPromise = null;
+          lastDiagnostic =
+            "CDN gagal: " + (err && err.message ? String(err.message) : "unpkg & jsdelivr gagal");
+          throw err;
+        });
+
+        return threeLoaderPromise;
+      }
+
+      // =========================================================================
+      // 3. BUFFET TABLES, PLATE STATION, DINING ZONE & 12 DESSERT VARIETIES
+      // =========================================================================
+      const buffetTables = Object.freeze([
+        Object.freeze({
+          id: "left-buffet",
+          x: -6.65,
+          z: -0.4,
+          width: 1.32,
+          depth: 8.8,
+          topY: 0.88,
+          topHex: 0xe3c2cf,
+          rimHex: 0xc492a6
+        }),
+        Object.freeze({
+          id: "right-buffet",
+          x: 6.65,
+          z: -0.4,
+          width: 1.32,
+          depth: 8.8,
+          topY: 0.88,
+          topHex: 0xc2ded4,
+          rimHex: 0x77ab97
+        }),
+        Object.freeze({
+          id: "front-buffet",
+          x: 0.0,
+          z: 5.75,
+          width: 8.4,
+          depth: 1.24,
+          topY: 0.88,
+          topHex: 0xe3d1c2,
+          rimHex: 0xb8967d
+        })
+      ]);
+
+      const plateStation = Object.freeze({
+        x: -3.8,
+        z: -3.6,
+        width: 1.16,
+        depth: 1.16,
+        topY: 0.84,
+        interactRadius: 2.05
+      });
+
+      const DESSERT_TYPES = Object.freeze([
+        Object.freeze({
+          id: "strawberry-shortcake",
+          name: "Strawberry Shortcake",
+          kind: "shortcake",
+          textureStyle: "sponge",
+          cakeHex: 0xd9b38c,
+          creamHex: 0xe6d9de,
+          toppingHex: 0xc95472,
+          toppingRoughness: 0.44,
+          accentHex: 0x5c9674
+        }),
+        Object.freeze({
+          id: "fudge-brownie",
+          name: "Fudge Brownie",
+          kind: "brownie",
+          textureStyle: "brownie",
+          cakeHex: 0x5e3c2c,
+          creamHex: 0x734b38,
+          toppingHex: 0x45291d,
+          toppingRoughness: 0.38,
+          accentHex: 0xb88b62
+        }),
+        Object.freeze({
+          id: "mango-cream-pudding",
+          name: "Mango Cream Pudding",
+          kind: "pudding",
+          textureStyle: "pudding",
+          cakeHex: 0xd9b259,
+          creamHex: 0xe6dcc8,
+          toppingHex: 0xd99238,
+          toppingRoughness: 0.4,
+          accentHex: 0x679e78
+        }),
+        Object.freeze({
+          id: "tiramisu-slice",
+          name: "Tiramisu Slice",
+          kind: "tiramisu",
+          textureStyle: "cocoa",
+          cakeHex: 0xb89372,
+          creamHex: 0xe3d6c5,
+          toppingHex: 0x6e4733,
+          toppingRoughness: 0.84,
+          accentHex: 0x8a5b42
+        }),
+        Object.freeze({
+          id: "matcha-roll-cake",
+          name: "Matcha Roll Cake",
+          kind: "roll",
+          textureStyle: "sponge",
+          cakeHex: 0x7da376,
+          creamHex: 0xe2dfd5,
+          toppingHex: 0x638a5d,
+          toppingRoughness: 0.76,
+          accentHex: 0xc77d94
+        }),
+        Object.freeze({
+          id: "glazed-donut",
+          name: "Glazed Donut",
+          kind: "donut",
+          textureStyle: "glaze",
+          cakeHex: 0xd4a574,
+          creamHex: 0xe6d3dc,
+          toppingHex: 0xd67496,
+          toppingRoughness: 0.36,
+          accentHex: 0x7cb59c
+        }),
+        Object.freeze({
+          id: "berry-tartlet",
+          name: "Berry Tartlet",
+          kind: "tartlet",
+          textureStyle: "pastry",
+          cakeHex: 0xc99c6b,
+          creamHex: 0xe6d9be,
+          toppingHex: 0x8f4d78,
+          toppingRoughness: 0.44,
+          accentHex: 0xc95979
+        }),
+        Object.freeze({
+          id: "panna-cotta-berry",
+          name: "Panna Cotta Berry",
+          kind: "pannacotta",
+          textureStyle: "pudding",
+          cakeHex: 0xdfd7da,
+          creamHex: 0xe6dfe2,
+          toppingHex: 0xb54b6e,
+          toppingRoughness: 0.38,
+          accentHex: 0x7d496e
+        }),
+        Object.freeze({
+          id: "choco-lava-cupcake",
+          name: "Choco Lava Cupcake",
+          kind: "cupcake",
+          textureStyle: "brownie",
+          cakeHex: 0x694230,
+          creamHex: 0xe2d4cc,
+          toppingHex: 0x3f2318,
+          toppingRoughness: 0.35,
+          accentHex: 0xc9748e
+        }),
+        Object.freeze({
+          id: "pastel-macaron",
+          name: "Pastel Macaron",
+          kind: "macaron",
+          textureStyle: "pastry",
+          cakeHex: 0xd99bb3,
+          creamHex: 0xe8dce2,
+          toppingHex: 0xd99bb3,
+          toppingRoughness: 0.48,
+          accentHex: 0x9ac4b4
+        }),
+        Object.freeze({
+          id: "lemon-meringue-slice",
+          name: "Lemon Meringue Slice",
+          kind: "meringue",
+          textureStyle: "cocoa",
+          cakeHex: 0xcfa063,
+          creamHex: 0xe3c854,
+          toppingHex: 0xe6d69d,
+          toppingRoughness: 0.66,
+          accentHex: 0xc99345
+        }),
+        Object.freeze({
+          id: "churros-dip-cup",
+          name: "Churros & Dip Cup",
+          kind: "churros",
+          textureStyle: "pastry",
+          cakeHex: 0xc99357,
+          creamHex: 0xe3cca6,
+          toppingHex: 0x5c3827,
+          toppingRoughness: 0.4,
+          accentHex: 0xd9a86c
+        })
+      ]);
+
+      const DESSERT_SLOT_SPECS = Object.freeze([
+        Object.freeze({
+          id: "tray-L1",
+          typeIndex: 0,
+          trayX: -6.65,
+          trayY: 0.88,
+          trayZ: 2.3,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: -6.60,
+          homeY: 0.923,
+          homeZ: 2.3,
+          homeYaw: Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-L2",
+          typeIndex: 1,
+          trayX: -6.65,
+          trayY: 0.88,
+          trayZ: 0.5,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: -6.60,
+          homeY: 0.923,
+          homeZ: 0.5,
+          homeYaw: Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-L3",
+          typeIndex: 2,
+          trayX: -6.65,
+          trayY: 0.88,
+          trayZ: -1.3,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: -6.60,
+          homeY: 0.923,
+          homeZ: -1.3,
+          homeYaw: Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-L4",
+          typeIndex: 3,
+          trayX: -6.65,
+          trayY: 0.88,
+          trayZ: -3.1,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: -6.60,
+          homeY: 0.923,
+          homeZ: -3.1,
+          homeYaw: Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-R1",
+          typeIndex: 4,
+          trayX: 6.65,
+          trayY: 0.88,
+          trayZ: 2.3,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: 6.60,
+          homeY: 0.923,
+          homeZ: 2.3,
+          homeYaw: -Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-R2",
+          typeIndex: 5,
+          trayX: 6.65,
+          trayY: 0.88,
+          trayZ: 0.5,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: 6.60,
+          homeY: 0.923,
+          homeZ: 0.5,
+          homeYaw: -Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-R3",
+          typeIndex: 6,
+          trayX: 6.65,
+          trayY: 0.88,
+          trayZ: -1.3,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: 6.60,
+          homeY: 0.923,
+          homeZ: -1.3,
+          homeYaw: -Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-R4",
+          typeIndex: 7,
+          trayX: 6.65,
+          trayY: 0.88,
+          trayZ: -3.1,
+          trayW: 0.82,
+          trayD: 1.32,
+          homeX: 6.60,
+          homeY: 0.923,
+          homeZ: -3.1,
+          homeYaw: -Math.PI * 0.5,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-F1",
+          typeIndex: 8,
+          trayX: -2.95,
+          trayY: 0.88,
+          trayZ: 5.75,
+          trayW: 1.30,
+          trayD: 0.80,
+          homeX: -2.95,
+          homeY: 0.923,
+          homeZ: 5.70,
+          homeYaw: Math.PI,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-F2",
+          typeIndex: 9,
+          trayX: -0.98,
+          trayY: 0.88,
+          trayZ: 5.75,
+          trayW: 1.30,
+          trayD: 0.80,
+          homeX: -0.98,
+          homeY: 0.923,
+          homeZ: 5.70,
+          homeYaw: Math.PI,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-F3",
+          typeIndex: 10,
+          trayX: 0.98,
+          trayY: 0.88,
+          trayZ: 5.75,
+          trayW: 1.30,
+          trayD: 0.80,
+          homeX: 0.98,
+          homeY: 0.923,
+          homeZ: 5.70,
+          homeYaw: Math.PI,
+          size: 0.34,
+          interactRadius: 2.35
+        }),
+        Object.freeze({
+          id: "tray-F4",
+          typeIndex: 11,
+          trayX: 2.95,
+          trayY: 0.88,
+          trayZ: 5.75,
+          trayW: 1.30,
+          trayD: 0.80,
+          homeX: 2.95,
+          homeY: 0.923,
+          homeZ: 5.70,
+          homeYaw: Math.PI,
+          size: 0.34,
+          interactRadius: 2.35
+        })
+      ]);
+
+      function computeDiningLayout() {
+        const halfTableW = diningZone.tableWidth * 0.5;
+        const halfTableD = diningZone.tableDepth * 0.5;
+        const halfSeatW = CHAIR_SPECS.seatWidth * 0.5;
+        const halfSeatD = CHAIR_SPECS.seatDepth * 0.5;
+
+        const dxToTable = diningZone.tableX - diningZone.chairX;
+        const dzToTable = diningZone.tableZ - diningZone.chairZ;
+        const distToTable = Math.hypot(dxToTable, dzToTable) || 1;
+        const toTableDirX = dxToTable / distToTable;
+        const toTableDirZ = dzToTable / distToTable;
+
+        const chairYaw = Math.atan2(toTableDirX, toTableDirZ);
+        const seatYaw = chairYaw;
+
+        const tableEdgeDist =
+          Math.abs(toTableDirX) * halfTableW + Math.abs(toTableDirZ) * halfTableD;
+        const chairHalfExtent =
+          Math.abs(toTableDirX) * halfSeatW + Math.abs(toTableDirZ) * halfSeatD;
+
+        const minCenterDist = tableEdgeDist + chairHalfExtent + 0.14;
+        const safeChairDist = Math.max(distToTable, minCenterDist);
+        const chairX = diningZone.tableX - toTableDirX * safeChairDist;
+        const chairZ = diningZone.tableZ - toTableDirZ * safeChairDist;
+
+        const seatCenterX = chairX + toTableDirX * 0.03;
+        const seatCenterZ = chairZ + toTableDirZ * 0.03;
+
+        // Chair-side offset computed dynamically from chair position relative to dining table center
+        const chairSideOffsetX = clamp(
+          (chairX - diningZone.tableX) * 0.32,
+          -(halfTableW - 0.24),
+          halfTableW - 0.24
+        );
+        const chairSideOffsetZ = clamp(
+          (chairZ - diningZone.tableZ) * 0.32,
+          -(halfTableD - 0.24),
+          halfTableD - 0.24
+        );
+
+        const miniPlateX = clamp(
+          diningZone.tableX + chairSideOffsetX,
+          diningZone.tableX - halfTableW + 0.22,
+          diningZone.tableX + halfTableW - 0.22
+        );
+        const miniPlateZ = clamp(
+          diningZone.tableZ + chairSideOffsetZ,
+          diningZone.tableZ - halfTableD + 0.24,
+          diningZone.tableZ + halfTableD - 0.24
+        );
+
+        const platesSideX = chairSideOffsetX >= 0 ? -1 : 1;
+        const spot0X = clamp(
+          diningZone.tableX + platesSideX * 0.32,
+          diningZone.tableX - halfTableW + 0.26,
+          diningZone.tableX + halfTableW - 0.26
+        );
+        const spot1X = clamp(
+          diningZone.tableX + platesSideX * 0.02,
+          diningZone.tableX - halfTableW + 0.26,
+          diningZone.tableX + halfTableW - 0.26
+        );
+        const spot0Z = clamp(
+          diningZone.tableZ - 0.19,
+          diningZone.tableZ - halfTableD + 0.26,
+          diningZone.tableZ + halfTableD - 0.26
+        );
+        const spot1Z = clamp(
+          diningZone.tableZ + 0.21,
+          diningZone.tableZ - halfTableD + 0.26,
+          diningZone.tableZ + halfTableD - 0.26
+        );
+
+        return {
+          chairX: chairX,
+          chairZ: chairZ,
+          chairYaw: chairYaw,
+          seatCenterX: seatCenterX,
+          seatCenterZ: seatCenterZ,
+          seatTopY: CHAIR_SPECS.seatTopY,
+          seatYaw: seatYaw,
+          miniPlateX: miniPlateX,
+          miniPlateZ: miniPlateZ,
+          miniPlateSurfaceY: diningZone.tableTopY + MINI_PLATE_SPECS.thickness,
+          tablePlateSpots: [
+            { x: spot0X, z: spot0Z },
+            { x: spot1X, z: spot1Z }
+          ]
+        };
+      }
+
+      const DINING_LAYOUT = Object.freeze(computeDiningLayout());
+
+      const SOLID_OBSTACLES = Object.freeze([
+        Object.freeze({
+          minX: buffetTables[0].x - buffetTables[0].width * 0.5,
+          maxX: buffetTables[0].x + buffetTables[0].width * 0.5,
+          minZ: buffetTables[0].z - buffetTables[0].depth * 0.5,
+          maxZ: buffetTables[0].z + buffetTables[0].depth * 0.5,
+          topY: buffetTables[0].topY + 0.24
+        }),
+        Object.freeze({
+          minX: buffetTables[1].x - buffetTables[1].width * 0.5,
+          maxX: buffetTables[1].x + buffetTables[1].width * 0.5,
+          minZ: buffetTables[1].z - buffetTables[1].depth * 0.5,
+          maxZ: buffetTables[1].z + buffetTables[1].depth * 0.5,
+          topY: buffetTables[1].topY + 0.24
+        }),
+        Object.freeze({
+          minX: buffetTables[2].x - buffetTables[2].width * 0.5,
+          maxX: buffetTables[2].x + buffetTables[2].width * 0.5,
+          minZ: buffetTables[2].z - buffetTables[2].depth * 0.5,
+          maxZ: buffetTables[2].z + buffetTables[2].depth * 0.5,
+          topY: buffetTables[2].topY + 0.24
+        }),
+        Object.freeze({
+          minX: plateStation.x - plateStation.width * 0.5,
+          maxX: plateStation.x + plateStation.width * 0.5,
+          minZ: plateStation.z - plateStation.depth * 0.5,
+          maxZ: plateStation.z + plateStation.depth * 0.5,
+          topY: plateStation.topY + 0.22
+        }),
+        Object.freeze({
+          minX: diningZone.tableX - diningZone.tableWidth * 0.5,
+          maxX: diningZone.tableX + diningZone.tableWidth * 0.5,
+          minZ: diningZone.tableZ - diningZone.tableDepth * 0.5,
+          maxZ: diningZone.tableZ + diningZone.tableDepth * 0.5,
+          topY: diningZone.tableTopY + 0.24
+        }),
+        Object.freeze({
+          minX: DINING_LAYOUT.chairX - CHAIR_SPECS.seatWidth * 0.52,
+          maxX: DINING_LAYOUT.chairX + CHAIR_SPECS.seatWidth * 0.52,
+          minZ: DINING_LAYOUT.chairZ - CHAIR_SPECS.seatDepth * 0.52,
+          maxZ: DINING_LAYOUT.chairZ + CHAIR_SPECS.seatDepth * 0.52,
+          topY: DINING_LAYOUT.seatTopY + CHAIR_SPECS.backHeight
+        })
+      ]);
+
+      // =========================================================================
+      // 4. COLLISION SLIDING & RAY-AABB CAMERA CLEARANCE
+      // =========================================================================
+      function resolveAvatarPosition(x, z) {
+        let rx = clamp(isFiniteNum(x) ? x : AVATAR_SPAWN.x, AVATAR_MIN_X, AVATAR_MAX_X);
+        let rz = clamp(isFiniteNum(z) ? z : AVATAR_SPAWN.z, AVATAR_MIN_Z, AVATAR_MAX_Z);
+
+        for (let i = 0; i < SOLID_OBSTACLES.length; i++) {
+          const obs = SOLID_OBSTACLES[i];
+          const closestX = clamp(rx, obs.minX, obs.maxX);
+          const closestZ = clamp(rz, obs.minZ, obs.maxZ);
+          const dx = rx - closestX;
+          const dz = rz - closestZ;
+          const distSq = dx * dx + dz * dz;
+
+          if (distSq < AVATAR_RADIUS * AVATAR_RADIUS) {
+            const dist = Math.sqrt(distSq);
+            if (dist > 1e-5) {
+              const overlap = AVATAR_RADIUS - dist;
+              rx += (dx / dist) * overlap;
+              rz += (dz / dist) * overlap;
+            } else {
+              const penLeft = Math.abs(rx - obs.minX);
+              const penRight = Math.abs(obs.maxX - rx);
+              const penBack = Math.abs(rz - obs.minZ);
+              const penFront = Math.abs(obs.maxZ - rz);
+              const minPen = Math.min(penLeft, penRight, penBack, penFront);
+              if (minPen === penLeft) rx = obs.minX - AVATAR_RADIUS;
+              else if (minPen === penRight) rx = obs.maxX + AVATAR_RADIUS;
+              else if (minPen === penBack) rz = obs.minZ - AVATAR_RADIUS;
+              else rz = obs.maxZ + AVATAR_RADIUS;
+            }
+          }
+        }
+
+        rx = clamp(rx, AVATAR_MIN_X, AVATAR_MAX_X);
+        rz = clamp(rz, AVATAR_MIN_Z, AVATAR_MAX_Z);
+        return { x: rx, z: rz };
+      }
+
+      function intersectRayAABB(ox, oy, oz, dx, dy, dz, minX, maxX, minY, maxY, minZ, maxZ) {
+        let tMin = 0.0;
+        let tMax = Infinity;
+
+        if (Math.abs(dx) < 1e-7) {
+          if (ox < minX || ox > maxX) return null;
+        } else {
+          const invDx = 1.0 / dx;
+          let t1 = (minX - ox) * invDx;
+          let t2 = (maxX - ox) * invDx;
+          if (t1 > t2) {
+            const tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+          }
+          tMin = Math.max(tMin, t1);
+          tMax = Math.min(tMax, t2);
+          if (tMin > tMax) return null;
+        }
+
+        if (Math.abs(dy) < 1e-7) {
+          if (oy < minY || oy > maxY) return null;
+        } else {
+          const invDy = 1.0 / dy;
+          let t1 = (minY - oy) * invDy;
+          let t2 = (maxY - oy) * invDy;
+          if (t1 > t2) {
+            const tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+          }
+          tMin = Math.max(tMin, t1);
+          tMax = Math.min(tMax, t2);
+          if (tMin > tMax) return null;
+        }
+
+        if (Math.abs(dz) < 1e-7) {
+          if (oz < minZ || oz > maxZ) return null;
+        } else {
+          const invDz = 1.0 / dz;
+          let t1 = (minZ - oz) * invDz;
+          let t2 = (maxZ - oz) * invDz;
+          if (t1 > t2) {
+            const tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+          }
+          tMin = Math.max(tMin, t1);
+          tMax = Math.min(tMax, t2);
+          if (tMin > tMax) return null;
+        }
+
+        return tMin >= 0 ? tMin : null;
+      }
+
+      function pushPointClearOfObstacles(x, y, z, padRadius) {
+        const pad = isFiniteNum(padRadius) ? Math.max(0.05, padRadius) : 0.14;
+        let px = clamp(isFiniteNum(x) ? x : 0, CAM_WALL_MIN_X, CAM_WALL_MAX_X);
+        let py = clamp(isFiniteNum(y) ? y : 1.0, CAM_MIN_Y, CAM_MAX_Y);
+        let pz = clamp(isFiniteNum(z) ? z : 0, CAM_WALL_MIN_Z, CAM_WALL_MAX_Z);
+
+        for (let iter = 0; iter < 2; iter++) {
+          for (let i = 0; i < SOLID_OBSTACLES.length; i++) {
+            const obs = SOLID_OBSTACLES[i];
+            if (py > obs.topY + pad) continue;
+            const minX = obs.minX - pad;
+            const maxX = obs.maxX + pad;
+            const minZ = obs.minZ - pad;
+            const maxZ = obs.maxZ + pad;
+
+            if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
+              const dLeft = Math.abs(px - minX);
+              const dRight = Math.abs(maxX - px);
+              const dBack = Math.abs(pz - minZ);
+              const dFront = Math.abs(maxZ - pz);
+              const minPen = Math.min(dLeft, dRight, dBack, dFront);
+              if (minPen === dLeft) px = minX;
+              else if (minPen === dRight) px = maxX;
+              else if (minPen === dBack) pz = minZ;
+              else pz = maxZ;
+            }
+          }
+          px = clamp(px, CAM_WALL_MIN_X, CAM_WALL_MAX_X);
+          py = clamp(py, CAM_MIN_Y, CAM_MAX_Y);
+          pz = clamp(pz, CAM_WALL_MIN_Z, CAM_WALL_MAX_Z);
+        }
+
+        return { x: px, y: py, z: pz };
+      }
+
+      function resolveSafeCameraPosition(
+        pivotX,
+        pivotY,
+        pivotZ,
+        avatarX,
+        avatarY,
+        avatarZ,
+        avatarYaw,
+        seated,
+        orbitYaw,
+        orbitPitch,
+        distance,
+        forwardBlend
+      ) {
+        const safePivot = resolveAvatarPosition(pivotX, pivotZ);
+        const lx = safePivot.x;
+        const ly = clamp(isFiniteNum(pivotY) ? pivotY : 1.15, 0.45, 2.35);
+        const lz = safePivot.z;
+
+        const desiredDist = clamp(
+          isFiniteNum(distance) ? distance : CAMERA_DEFAULT.distance,
+          CAM_MIN_DIST,
+          CAM_MAX_DIST
+        );
+
+        const safePitch = clamp(
+          isFiniteNum(orbitPitch) ? orbitPitch : CAMERA_DEFAULT.pitch,
+          0.22,
+          1.05
+        );
+        const cosP = Math.cos(safePitch);
+        const sinP = Math.sin(safePitch);
+        const dirX = Math.sin(orbitYaw) * cosP;
+        const dirY = sinP;
+        const dirZ = Math.cos(orbitYaw) * cosP;
+
+        let maxOrbitDist = desiredDist;
+        const wallPad = 0.22;
+
+        if (Math.abs(dirX) > 1e-6) {
+          const hitX =
+            dirX < 0
+              ? (CAM_WALL_MIN_X - lx) / dirX
+              : (CAM_WALL_MAX_X - lx) / dirX;
+          if (hitX > 0) {
+            maxOrbitDist = Math.min(maxOrbitDist, Math.max(CAM_SAFE_FLOOR_DIST, hitX - wallPad));
+          }
+        }
+
+        if (Math.abs(dirZ) > 1e-6) {
+          const hitZ =
+            dirZ < 0
+              ? (CAM_WALL_MIN_Z - lz) / dirZ
+              : (CAM_WALL_MAX_Z - lz) / dirZ;
+          if (hitZ > 0) {
+            maxOrbitDist = Math.min(maxOrbitDist, Math.max(CAM_SAFE_FLOOR_DIST, hitZ - wallPad));
+          }
+        }
+
+        for (let i = 0; i < SOLID_OBSTACLES.length; i++) {
+          const obs = SOLID_OBSTACLES[i];
+          const hitDist = intersectRayAABB(
+            lx,
+            ly,
+            lz,
+            dirX,
+            dirY,
+            dirZ,
+            obs.minX - 0.14,
+            obs.maxX + 0.14,
+            0.0,
+            obs.topY + 0.12,
+            obs.minZ - 0.14,
+            obs.maxZ + 0.14
+          );
+          if (hitDist !== null && hitDist < maxOrbitDist) {
+            maxOrbitDist = Math.max(CAM_SAFE_FLOOR_DIST, hitDist - 0.18);
+          }
+        }
+
+        let orbitDist = maxOrbitDist;
+        const steps = 24;
+        for (let s = 1; s <= steps; s++) {
+          const dTest =
+            CAM_SAFE_FLOOR_DIST + ((maxOrbitDist - CAM_SAFE_FLOOR_DIST) * s) / steps;
+          const tx = lx + dirX * dTest;
+          const ty = ly + dirY * dTest;
+          const tz = lz + dirZ * dTest;
+
+          const outOfRoom =
+            tx < CAM_WALL_MIN_X ||
+            tx > CAM_WALL_MAX_X ||
+            tz < CAM_WALL_MIN_Z ||
+            tz > CAM_WALL_MAX_Z ||
+            ty < CAM_MIN_Y ||
+            ty > CAM_MAX_Y;
+
+          let hitsFurniture = false;
+          if (!outOfRoom) {
+            for (let i = 0; i < SOLID_OBSTACLES.length; i++) {
+              const obs = SOLID_OBSTACLES[i];
+              if (
+                tx >= obs.minX - 0.12 &&
+                tx <= obs.maxX + 0.12 &&
+                tz >= obs.minZ - 0.12 &&
+                tz <= obs.maxZ + 0.12 &&
+                ty <= obs.topY + 0.10
+              ) {
+                hitsFurniture = true;
+                break;
+              }
+            }
+          }
+
+          if (outOfRoom || hitsFurniture) {
+            const prevStep = Math.max(0, s - 1);
+            orbitDist = Math.max(
+              CAM_SAFE_FLOOR_DIST,
+              CAM_SAFE_FLOOR_DIST + ((maxOrbitDist - CAM_SAFE_FLOOR_DIST) * prevStep) / steps
+            );
+            break;
+          }
+        }
+
+        const orbitCam = pushPointClearOfObstacles(
+          lx + dirX * orbitDist,
+          ly + dirY * orbitDist,
+          lz + dirZ * orbitDist,
+          0.16
+        );
+
+        // When zoomed very close, smoothly blend toward a clear view in front of the avatar's
+        // face/front so the avatar's back/body never blocks the screen, while strictly keeping
+        // wall and ray-AABB obstacle clearance.
+        const safeAvX = clamp(isFiniteNum(avatarX) ? avatarX : lx, AVATAR_MIN_X, AVATAR_MAX_X);
+        const safeAvY = clamp(isFiniteNum(avatarY) ? avatarY : 0, 0, 1.2);
+        const safeAvZ = clamp(isFiniteNum(avatarZ) ? avatarZ : lz, AVATAR_MIN_Z, AVATAR_MAX_Z);
+        const yaw = isFiniteNum(avatarYaw) ? avatarYaw : 0;
+
+        const fwdX = Math.sin(yaw);
+        const fwdZ = Math.cos(yaw);
+        const sideX = Math.cos(yaw);
+        const sideZ = -Math.sin(yaw);
+
+        const faceY = seated ? safeAvY + 0.65 : safeAvY + 1.46;
+        const chestY = seated ? safeAvY + 0.44 : safeAvY + 1.18;
+
+        const frontCamRawX = safeAvX + fwdX * 0.88 + sideX * 0.22;
+        const frontCamRawY = faceY + 0.08;
+        const frontCamRawZ = safeAvZ + fwdZ * 0.88 + sideZ * 0.22;
+
+        let frontCamClear = pushPointClearOfObstacles(
+          frontCamRawX,
+          frontCamRawY,
+          frontCamRawZ,
+          0.16
+        );
+        if (Math.hypot(frontCamClear.x - safeAvX, frontCamClear.z - safeAvZ) < 0.48) {
+          frontCamClear = pushPointClearOfObstacles(
+            safeAvX + sideX * 0.85 - fwdX * 0.25,
+            faceY + 0.26,
+            safeAvZ + sideZ * 0.85 - fwdZ * 0.25,
+            0.16
+          );
+        }
+
+        const frontLookX = safeAvX + fwdX * 0.08;
+        const frontLookY = chestY + 0.08;
+        const frontLookZ = safeAvZ + fwdZ * 0.08;
+
+        const blend = clamp(isFiniteNum(forwardBlend) ? forwardBlend : 0, 0, 1);
+
+        const finalX = clamp(
+          orbitCam.x + (frontCamClear.x - orbitCam.x) * blend,
+          CAM_WALL_MIN_X,
+          CAM_WALL_MAX_X
+        );
+        const finalY = clamp(
+          orbitCam.y + (frontCamClear.y - orbitCam.y) * blend,
+          CAM_MIN_Y,
+          CAM_MAX_Y
+        );
+        const finalZ = clamp(
+          orbitCam.z + (frontCamClear.z - orbitCam.z) * blend,
+          CAM_WALL_MIN_Z,
+          CAM_WALL_MAX_Z
+        );
+
+        const lookX = clamp(
+          lx + (frontLookX - lx) * blend,
+          CAM_WALL_MIN_X,
+          CAM_WALL_MAX_X
+        );
+        const lookY = clamp(
+          ly + (frontLookY - ly) * blend,
+          CAM_MIN_Y,
+          CAM_MAX_Y
+        );
+        const lookZ = clamp(
+          lz + (frontLookZ - lz) * blend,
+          CAM_WALL_MIN_Z,
+          CAM_WALL_MAX_Z
+        );
+
+        return {
+          x: finalX,
+          y: finalY,
+          z: finalZ,
+          lookX: lookX,
+          lookY: lookY,
+          lookZ: lookZ
+        };
+      }
+
+      // =========================================================================
+      // 5. GAMEPLAY STATE, 2-PLATE + MINI-PLATE + 2-BITE MUKBANG & HUD SYNC
+      // =========================================================================
+      function createDessertRuntimeItem(spec, index) {
+        const typeObj = DESSERT_TYPES[spec.typeIndex % DESSERT_TYPES.length];
+        return {
+          id: spec.id,
+          type: typeObj,
+          homeX: spec.homeX,
+          homeY: spec.homeY,
+          homeZ: spec.homeZ,
+          homeYaw: spec.homeYaw,
+          x: spec.homeX,
+          y: spec.homeY,
+          z: spec.homeZ,
+          yaw: spec.homeYaw,
+          size: spec.size,
+          interactRadius: spec.interactRadius,
+          present: true,
+          respawnElapsed: 0,
+          respawnDuration: 5.5,
+          bobPhase: index * 0.75,
+          meshGroup: null
+        };
+      }
+
+      const state = {
+        time: 0,
+        viewport: {
+          width: 360,
+          height: 640,
+          dpr: 1
+        },
+        player: {
+          x: AVATAR_SPAWN.x,
+          y: AVATAR_SPAWN.y,
+          z: AVATAR_SPAWN.z,
+          yaw: AVATAR_SPAWN.yaw,
+          walkPhase: 0,
+          moveSpeed: 4.1,
+          eatTimer: 0,
+          eatDuration: 0.72,
+          seated: false
+        },
+        camera: {
+          yaw: CAMERA_DEFAULT.yaw,
+          pitch: CAMERA_DEFAULT.pitch,
+          distance: CAMERA_DEFAULT.distance,
+          targetDistance: CAMERA_DEFAULT.distance,
+          forwardBlend: 0,
+          targetX: AVATAR_SPAWN.x,
+          targetY: 1.15,
+          targetZ: AVATAR_SPAWN.z
+        },
+        plate: {
+          held: false,
+          heldItems: [],
+          tablePlates: [],
+          servingDessert: null,
+          biteCount: 0,
+          maxBites: 2,
+          bounce: 0,
+          stackCount: 6
+        },
+        desserts: DESSERT_SLOT_SPECS.map(createDessertRuntimeItem),
+        nearby: {
+          type: null,
+          dessert: null,
+          worldX: 0,
+          worldY: 0,
+          worldZ: 0
+        },
+        input: {
+          joyX: 0,
+          joyY: 0,
+          keys: Object.create(null)
+        },
+        particles: [],
+        eatenCount: 0
+      };
+
+      function hasActiveMiniServing() {
+        return Boolean(state.plate.servingDessert) && state.plate.biteCount < state.plate.maxBites;
+      }
+
+      function getTotalTableDessertsCount() {
+        let total = 0;
+        for (let i = 0; i < state.plate.tablePlates.length; i++) {
+          total += state.plate.tablePlates[i].length;
+        }
+        return total;
+      }
+
+      function findFirstAvailableTableDessert() {
+        for (let p = 0; p < state.plate.tablePlates.length; p++) {
+          const arr = state.plate.tablePlates[p];
+          if (arr && arr.length > 0) {
+            return { plateIndex: p, slotIndex: 0, dessertType: arr[0] };
+          }
+        }
+        return null;
+      }
+
+      function cleanupFinishedDiningRoundIfEmpty() {
+        if (
+          !hasActiveMiniServing() &&
+          getTotalTableDessertsCount() === 0 &&
+          state.plate.tablePlates.length > 0
+        ) {
+          state.plate.tablePlates = [];
+          state.plate.servingDessert = null;
+          state.plate.biteCount = 0;
+        }
+      }
+
+      function respawnDessertSlot(item) {
+        if (!item) return;
+        item.x = item.homeX;
+        item.y = item.homeY;
+        item.z = item.homeZ;
+        item.yaw = item.homeYaw;
+        item.present = true;
+        item.respawnElapsed = 0;
+
+        if (item.meshGroup) {
+          item.meshGroup.position.set(item.homeX, item.homeY, item.homeZ);
+          item.meshGroup.rotation.set(0, item.homeYaw, 0);
+          item.meshGroup.scale.set(1, 1, 1);
+          item.meshGroup.visible = true;
+        }
+      }
+
+      function respawnAllDessertSlots() {
+        for (let i = 0; i < state.desserts.length; i++) {
+          respawnDessertSlot(state.desserts[i]);
+        }
+      }
+
+      function respawnAvatarClean(announce) {
+        state.player.x = AVATAR_SPAWN.x;
+        state.player.y = AVATAR_SPAWN.y;
+        state.player.z = AVATAR_SPAWN.z;
+        state.player.yaw = AVATAR_SPAWN.yaw;
+        state.player.walkPhase = 0;
+        state.player.eatTimer = 0;
+        state.player.seated = false;
+
+        state.camera.yaw = CAMERA_DEFAULT.yaw;
+        state.camera.pitch = CAMERA_DEFAULT.pitch;
+        state.camera.distance = CAMERA_DEFAULT.distance;
+        state.camera.targetDistance = CAMERA_DEFAULT.distance;
+        state.camera.forwardBlend = 0;
+        state.camera.targetX = AVATAR_SPAWN.x;
+        state.camera.targetY = 1.15;
+        state.camera.targetZ = AVATAR_SPAWN.z;
+
+        if (threeCtx && threeCtx.avatarRoot) {
+          threeCtx.avatarRoot.position.set(AVATAR_SPAWN.x, AVATAR_SPAWN.y, AVATAR_SPAWN.z);
+          threeCtx.avatarRoot.rotation.set(0, AVATAR_SPAWN.yaw, 0);
+          threeCtx.avatarRoot.scale.set(1, 1, 1);
+        }
+
+        if (announce) {
+          showToast("Posisi avatar & kamera dikembalikan ke awal.");
+        }
+        evaluateNearbyTarget();
+      }
+
+      function respawnPlateState(keepHeldAsFresh, announce) {
+        state.plate.heldItems = [];
+        state.plate.tablePlates = [];
+        state.plate.servingDessert = null;
+        state.plate.biteCount = 0;
+        state.plate.bounce = 0.85;
+
+        if (keepHeldAsFresh) {
+          state.plate.held = true;
+          state.plate.stackCount = Math.max(1, state.plate.stackCount);
+        } else {
+          state.plate.held = false;
+          state.plate.stackCount = 6;
+        }
+
+        syncStationPlateStack();
+        syncHeldPlateVisuals();
+        syncDiningTableProps();
+        syncHUD();
+
+        if (announce) {
+          showToast(
+            keepHeldAsFresh
+              ? "Piring baru (0/4) siap dipakai!"
+              : "Piring dikembalikan ke meja piring."
+          );
+        }
+        evaluateNearbyTarget();
+      }
+
+      function syncHUD() {
+        try {
+          if (!plateLabelText || !hud2x2Box) return;
+
+          if (standToggleBtn) {
+            standToggleBtn.classList.toggle("hidden", !state.player.seated);
+          }
+
+          const hasAnyPlate = state.plate.held || state.plate.tablePlates.length > 0;
+          if (!hasAnyPlate) {
+            plateLabelText.textContent =
+              state.eatenCount > 0
+                ? "Piring: Belum diambil · " + state.eatenCount + " habis"
+                : "Piring: Belum diambil";
+            hud2x2Box.classList.add("hidden");
+            eatActionBtn.classList.add("hidden");
+            newPlateBtn.classList.add("hidden");
+            return;
+          }
+
+          let activeSlotItems = [];
+          let statusPrefix = "";
+          if (state.plate.held) {
+            activeSlotItems = state.plate.heldItems;
+            statusPrefix = state.player.seated ? "Duduk (pegang)" : "Dipegang";
+          } else {
+            const firstAvail = findFirstAvailableTableDessert();
+            const focusIdx = firstAvail
+              ? firstAvail.plateIndex
+              : Math.max(0, state.plate.tablePlates.length - 1);
+            activeSlotItems = state.plate.tablePlates[focusIdx] || [];
+            statusPrefix =
+              "Di meja (" + state.plate.tablePlates.length + "/" + MAX_TABLE_PLATES + " piring)";
+          }
+
+          if (hasActiveMiniServing()) {
+            statusPrefix += " · Suap " + state.plate.biteCount + "/" + state.plate.maxBites;
+          }
+
+          const count = activeSlotItems.length;
+          plateLabelText.textContent =
+            statusPrefix +
+            (count >= MAX_PLATE_SLOTS
+              ? " (4/4)"
+              : " (" + count + "/" + MAX_PLATE_SLOTS + ")");
+
+          hud2x2Box.classList.remove("hidden");
+          for (let i = 0; i < 4; i++) {
+            const slotEl = slotEls[i];
+            if (!slotEl) continue;
+            const item = activeSlotItems[i];
+            if (item) {
+              slotEl.classList.add("filled");
+              slotEl.style.backgroundColor = "#" + item.toppingHex.toString(16).padStart(6, "0");
+            } else {
+              slotEl.classList.remove("filled");
+              slotEl.style.backgroundColor = "rgba(224, 172, 192, 0.35)";
+            }
+          }
+
+          eatActionBtn.classList.toggle("hidden", !hasActiveMiniServing());
+          newPlateBtn.classList.remove("hidden");
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleTakePlate() {
+        try {
+          if (state.plate.held) {
+            showToast("Kamu sudah memegang satu piring!");
+            return;
+          }
+          if (state.plate.tablePlates.length >= MAX_TABLE_PLATES) {
+            showToast("Meja makan sudah penuh (2/2 piring)!");
+            return;
+          }
+          if (state.plate.stackCount <= 0) {
+            state.plate.stackCount = 6;
+          }
+
+          state.player.seated = false;
+          state.player.y = 0.0;
+          state.plate.held = true;
+          state.plate.heldItems = [];
+          state.plate.bounce = 1;
+          state.plate.stackCount = Math.max(0, state.plate.stackCount - 1);
+
+          syncStationPlateStack();
+          syncHeldPlateVisuals();
+          syncDiningTableProps();
+          spawnBurst(plateStation.x, plateStation.topY + 0.16, plateStation.z, 0x6ac4a8, 10);
+          showToast(
+            state.plate.tablePlates.length > 0
+              ? "Piring ke-2 diambil! Isi dessert lalu taruh di meja."
+              : "Piring diambil! Dekati baki dessert lalu klik."
+          );
+          syncHUD();
+          evaluateNearbyTarget();
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleTakeDessert(dessertObj) {
+        try {
+          if (!dessertObj || !dessertObj.present) return;
+          if (!state.plate.held) {
+            if (state.plate.tablePlates.length >= MAX_TABLE_PLATES) {
+              showToast("Meja makan sudah ada 2 piring! Duduk atau pilih dessert di meja.");
+            } else {
+              showToast("Ambil piring dulu di meja piring sebelah kiri!");
+            }
+            return;
+          }
+          if (state.plate.heldItems.length >= MAX_PLATE_SLOTS) {
+            showToast("Piring 2x2 sudah penuh (4/4)! Pergi ke meja makan untuk menaruh piring.");
+            return;
+          }
+
+          state.plate.heldItems.push(dessertObj.type);
+          state.plate.bounce = 1;
+
+          dessertObj.present = false;
+          dessertObj.respawnElapsed = 0;
+          if (dessertObj.meshGroup) {
+            dessertObj.meshGroup.visible = false;
+            dessertObj.meshGroup.position.set(dessertObj.homeX, dessertObj.homeY, dessertObj.homeZ);
+            dessertObj.meshGroup.rotation.set(0, dessertObj.homeYaw, 0);
+            dessertObj.meshGroup.scale.set(1, 1, 1);
+          }
+
+          syncHeldPlateVisuals();
+          spawnBurst(
+            dessertObj.homeX,
+            dessertObj.homeY + 0.14,
+            dessertObj.homeZ,
+            dessertObj.type.toppingHex,
+            10
+          );
+          showToast(
+            dessertObj.type.name + " masuk piring (" + state.plate.heldItems.length + "/4)"
+          );
+          syncHUD();
+          evaluateNearbyTarget();
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handlePlaceHeldPlateOnTable() {
+        try {
+          if (!state.plate.held) return false;
+          if (state.plate.tablePlates.length >= MAX_TABLE_PLATES) {
+            showToast("Meja sudah penuh (2 piring)!");
+            return false;
+          }
+
+          const placedItems = state.plate.heldItems.slice(0, MAX_PLATE_SLOTS);
+          state.plate.tablePlates.push(placedItems);
+          state.plate.held = false;
+          state.plate.heldItems = [];
+          state.plate.bounce = 1;
+
+          const plateNum = state.plate.tablePlates.length;
+          syncHeldPlateVisuals();
+          syncDiningTableProps();
+          spawnBurst(
+            diningZone.tableX,
+            diningZone.tableTopY + 0.12,
+            diningZone.tableZ,
+            0xe58aa8,
+            10
+          );
+          showToast(
+            "Piring ke-" + plateNum + " ditaruh di meja! Klik 'duduk' di kursi."
+          );
+          syncHUD();
+          evaluateNearbyTarget();
+          return true;
+        } catch (_e) {
+          return false;
+        }
+      }
+
+      function handleSitOnChair() {
+        try {
+          state.player.seated = true;
+          state.player.x = DINING_LAYOUT.seatCenterX;
+          state.player.y = DINING_LAYOUT.seatTopY;
+          state.player.z = DINING_LAYOUT.seatCenterZ;
+          state.player.yaw = DINING_LAYOUT.seatYaw;
+          state.player.walkPhase = 0;
+
+          syncHeldPlateVisuals();
+          syncDiningTableProps();
+          syncHUD();
+          evaluateNearbyTarget();
+          showToast("Kamu duduk manis di kursi menghadap meja makan.");
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleStandFromChair() {
+        try {
+          if (!state.player.seated) return;
+          state.player.seated = false;
+          state.player.y = 0.0;
+          const outDirX = Math.sin(DINING_LAYOUT.seatYaw);
+          const outDirZ = Math.cos(DINING_LAYOUT.seatYaw);
+          const stepped = resolveAvatarPosition(
+            DINING_LAYOUT.chairX - outDirX * 0.62,
+            DINING_LAYOUT.chairZ - outDirZ * 0.62
+          );
+          state.player.x = stepped.x;
+          state.player.z = stepped.z;
+          showToast("Kamu berdiri dari kursi. Klik 'duduk' di kursi kapan saja.");
+          syncHUD();
+          evaluateNearbyTarget();
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleSelectTableDessert(plateIndex, slotIndex) {
+        try {
+          if (!state.player.seated) {
+            showToast("Duduk dulu di kursi ('duduk') sebelum mengambil ke piring kecil!");
+            return;
+          }
+          if (state.plate.tablePlates.length === 0) {
+            showToast("Taruh dulu piringnya di meja makan!");
+            return;
+          }
+          if (hasActiveMiniServing()) {
+            showToast("Selesaikan dulu " + state.plate.servingDessert.name + " di piring kecil!");
+            return;
+          }
+
+          let pIdx = typeof plateIndex === "number" ? plateIndex : -1;
+          if (
+            pIdx < 0 ||
+            pIdx >= state.plate.tablePlates.length ||
+            !state.plate.tablePlates[pIdx] ||
+            state.plate.tablePlates[pIdx].length === 0
+          ) {
+            const firstAvail = findFirstAvailableTableDessert();
+            pIdx = firstAvail ? firstAvail.plateIndex : -1;
+          }
+          if (pIdx < 0) {
+            showToast("Tidak ada dessert tersisa di piring meja.");
+            return;
+          }
+
+          const plateArr = state.plate.tablePlates[pIdx];
+          const sIdx = clamp(
+            typeof slotIndex === "number" ? slotIndex : 0,
+            0,
+            plateArr.length - 1
+          );
+          const chosen = plateArr.splice(sIdx, 1)[0];
+          if (!chosen) return;
+
+          state.plate.servingDessert = chosen;
+          state.plate.biteCount = 0;
+          state.plate.bounce = 0.9;
+
+          syncDiningTableProps();
+          syncHUD();
+          evaluateNearbyTarget();
+          showToast(chosen.name + " ditaruh ke piring kecil sisi kursi (2 suap).");
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleEatMukbang() {
+        try {
+          if (state.plate.tablePlates.length === 0 && !hasActiveMiniServing()) {
+            showToast("Tidak bisa makan sebelum piring ditaruh di meja makan!");
+            return;
+          }
+          if (!hasActiveMiniServing()) {
+            if (getTotalTableDessertsCount() > 0) {
+              showToast("Pilih dulu dessert di piring meja ('ambil ke piring kecil')!");
+            } else {
+              showToast("Tidak ada dessert di piring kecil untuk dimakan.");
+            }
+            return;
+          }
+
+          const activeDessert = state.plate.servingDessert;
+          state.plate.biteCount = clamp(state.plate.biteCount + 1, 1, state.plate.maxBites);
+          state.player.eatTimer = state.player.eatDuration;
+          state.plate.bounce = 0.85;
+
+          const burstHex = activeDessert.toppingHex || 0xd17997;
+          spawnBurst(
+            DINING_LAYOUT.miniPlateX,
+            DINING_LAYOUT.miniPlateSurfaceY + 0.08,
+            DINING_LAYOUT.miniPlateZ,
+            burstHex,
+            8
+          );
+
+          if (state.plate.biteCount === 1) {
+            showToast("Suap 1/2: porsi " + activeDessert.name + " tersisa ~50%!");
+          } else {
+            state.plate.servingDessert = null;
+            state.plate.biteCount = 0;
+            state.eatenCount += 1;
+            cleanupFinishedDiningRoundIfEmpty();
+            showToast("Suap 2/2 selesai! Porsi " + activeDessert.name + " habis.");
+          }
+
+          syncDiningTableProps();
+          syncHUD();
+          evaluateNearbyTarget();
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleFreshPlate() {
+        try {
+          if (!state.plate.held && state.plate.tablePlates.length === 0) return;
+          respawnPlateState(true, true);
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleFloatingPromptClick(e) {
+        try {
+          if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          if (state.nearby.type === "plate") {
+            handleTakePlate();
+          } else if (state.nearby.type === "dessert" && state.nearby.dessert) {
+            handleTakeDessert(state.nearby.dessert);
+          } else if (state.nearby.type === "place-plate") {
+            handlePlaceHeldPlateOnTable();
+          } else if (state.nearby.type === "sit-chair") {
+            handleSitOnChair();
+          } else if (state.nearby.type === "pick-table-dessert") {
+            handleSelectTableDessert(-1, 0);
+          } else if (state.nearby.type === "eat") {
+            handleEatMukbang();
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      if (floatingPrompt) {
+        floatingPrompt.addEventListener("click", handleFloatingPromptClick);
+      }
+      if (eatActionBtn) {
+        eatActionBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          handleEatMukbang();
+        });
+      }
+      if (standToggleBtn) {
+        standToggleBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          handleStandFromChair();
+        });
+      }
+      if (newPlateBtn) {
+        newPlateBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          handleFreshPlate();
+        });
+      }
+      if (resetPosBtn) {
+        resetPosBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          respawnAvatarClean(true);
+        });
+      }
+      if (recoveryRetryBtn) {
+        recoveryRetryBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          contextLost = false;
+          hideRecovery();
+          initThreeExperience(true);
+        });
+      }
+
+      // =========================================================================
+      // 6. SEPARATE POINTER-ID JOYSTICK, TWO-FINGER PINCH ZOOM, ORBIT & KEYS
+      // =========================================================================
+      let joyPointerId = null;
+      const activeCanvasPointers = new Map();
+      let orbitPointerId = null;
+      let orbitLastX = 0;
+      let orbitLastY = 0;
+      let orbitDragDist = 0;
+      let orbitTapX = 0;
+      let orbitTapY = 0;
+      let pinchActive = false;
+      let pinchPrevDist = 0;
+      let suppressNextTap = false;
+
+      function setJoystickVisual(dx, dy) {
+        try {
+          if (!joystickKnob) return;
+          const dist = Math.hypot(dx, dy);
+          const clampedDist = Math.min(JOY_MAX_RADIUS, dist);
+          const angle = dist > 0.0001 ? Math.atan2(dy, dx) : 0;
+          const kx = Math.cos(angle) * clampedDist;
+          const ky = Math.sin(angle) * clampedDist;
+
+          joystickKnob.style.transform =
+            "translate(" + kx.toFixed(1) + "px, " + ky.toFixed(1) + "px)";
+
+          state.input.joyX = clamp(kx / JOY_MAX_RADIUS, -1, 1);
+          state.input.joyY = clamp(ky / JOY_MAX_RADIUS, -1, 1);
+        } catch (_e) {
+          state.input.joyX = 0;
+          state.input.joyY = 0;
+        }
+      }
+
+      function releaseJoystick() {
+        joyPointerId = null;
+        setJoystickVisual(0, 0);
+      }
+
+      function clearCanvasPointers() {
+        activeCanvasPointers.clear();
+        orbitPointerId = null;
+        orbitDragDist = 0;
+        pinchActive = false;
+        pinchPrevDist = 0;
+        suppressNextTap = false;
+      }
+
+      function computeTwoFingerDistance() {
+        if (activeCanvasPointers.size < 2) return 0;
+        const pts = Array.from(activeCanvasPointers.values());
+        const dx = pts[1].x - pts[0].x;
+        const dy = pts[1].y - pts[0].y;
+        const d = Math.hypot(dx, dy);
+        return Number.isFinite(d) ? d : 0;
+      }
+
+      function syncCanvasGestureMode() {
+        const count = activeCanvasPointers.size;
+        if (count >= 2) {
+          orbitPointerId = null;
+          orbitDragDist = 0;
+          suppressNextTap = true;
+          const d = computeTwoFingerDistance();
+          if (d > 4) {
+            pinchActive = true;
+            pinchPrevDist = d;
+          } else {
+            pinchActive = false;
+            pinchPrevDist = 0;
+          }
+        } else if (count === 1) {
+          pinchActive = false;
+          pinchPrevDist = 0;
+          const entries = Array.from(activeCanvasPointers.entries());
+          const onlyId = entries[0][0];
+          const onlyPt = entries[0][1];
+          if (orbitPointerId !== onlyId) {
+            orbitPointerId = onlyId;
+            orbitLastX = onlyPt.x;
+            orbitLastY = onlyPt.y;
+            orbitDragDist = 0;
+            orbitTapX = onlyPt.x;
+            orbitTapY = onlyPt.y;
+          }
+        } else {
+          pinchActive = false;
+          pinchPrevDist = 0;
+          orbitPointerId = null;
+          orbitDragDist = 0;
+        }
+      }
+
+      if (joystickZone) {
+        joystickZone.addEventListener("pointerdown", function (e) {
+          try {
+            e.preventDefault();
+            e.stopPropagation();
+            if (joyPointerId !== null) return;
+            joyPointerId = e.pointerId;
+            try {
+              joystickZone.setPointerCapture(e.pointerId);
+            } catch (_err) {}
+            const rect = joystickZone.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            setJoystickVisual(e.clientX - cx, e.clientY - cy);
+          } catch (_err) {
+            releaseJoystick();
+          }
+        });
+
+        joystickZone.addEventListener("pointermove", function (e) {
+          try {
+            if (e.pointerId !== joyPointerId) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = joystickZone.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            setJoystickVisual(e.clientX - cx, e.clientY - cy);
+          } catch (_err) {
+            releaseJoystick();
+          }
+        });
+
+        const onJoyEnd = function (e) {
+          try {
+            if (e.pointerId !== joyPointerId) return;
+            e.preventDefault();
+            e.stopPropagation();
+            releaseJoystick();
+          } catch (_err) {
+            releaseJoystick();
+          }
+        };
+
+        joystickZone.addEventListener("pointerup", onJoyEnd);
+        joystickZone.addEventListener("pointercancel", onJoyEnd);
+      }
+
+      if (canvas) {
+        canvas.addEventListener("pointerdown", function (e) {
+          try {
+            if (e.pointerId === joyPointerId) return;
+            if (!isFiniteNum(e.clientX) || !isFiniteNum(e.clientY)) return;
+            activeCanvasPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            try {
+              canvas.setPointerCapture(e.pointerId);
+            } catch (_err) {}
+
+            if (activeCanvasPointers.size === 1) {
+              suppressNextTap = false;
+              orbitPointerId = e.pointerId;
+              orbitLastX = e.clientX;
+              orbitLastY = e.clientY;
+              orbitTapX = e.clientX;
+              orbitTapY = e.clientY;
+              orbitDragDist = 0;
+            } else {
+              syncCanvasGestureMode();
+            }
+          } catch (_err) {
+            activeCanvasPointers.delete(e.pointerId);
+            syncCanvasGestureMode();
+          }
+        });
+
+        canvas.addEventListener("pointermove", function (e) {
+          try {
+            if (e.pointerId === joyPointerId) return;
+            if (!activeCanvasPointers.has(e.pointerId)) return;
+            if (!isFiniteNum(e.clientX) || !isFiniteNum(e.clientY)) return;
+
+            const prevPt = activeCanvasPointers.get(e.pointerId);
+            activeCanvasPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (activeCanvasPointers.size >= 2) {
+              const currDist = computeTwoFingerDistance();
+              if (!pinchActive || pinchPrevDist <= 4) {
+                pinchActive = currDist > 4;
+                pinchPrevDist = currDist;
+                return;
+              }
+              if (currDist > 4 && pinchPrevDist > 4) {
+                // delta = currDist - prevDist:
+                // currDist < prevDist => delta < 0 => zoom closer (smaller distance)
+                // currDist > prevDist => delta > 0 => zoom farther (larger distance)
+                const deltaPx = currDist - pinchPrevDist;
+                if (Number.isFinite(deltaPx)) {
+                  const baseDist = isFiniteNum(state.camera.targetDistance)
+                    ? state.camera.targetDistance
+                    : state.camera.distance;
+                  state.camera.targetDistance = clamp(
+                    baseDist - deltaPx * 0.024,
+                    CAM_MIN_DIST,
+                    CAM_MAX_DIST
+                  );
+                }
+                pinchPrevDist = currDist;
+              }
+              return;
+            }
+
+            if (pinchActive || suppressNextTap) return;
+            if (e.pointerId !== orbitPointerId) {
+              syncCanvasGestureMode();
+              return;
+            }
+
+            const refX = prevPt ? prevPt.x : orbitLastX;
+            const refY = prevPt ? prevPt.y : orbitLastY;
+            const dx = e.clientX - refX;
+            const dy = e.clientY - refY;
+            orbitLastX = e.clientX;
+            orbitLastY = e.clientY;
+            orbitDragDist += Math.hypot(dx, dy);
+
+            if (orbitDragDist > 5) {
+              state.camera.yaw -= dx * 0.008;
+              state.camera.pitch = clamp(state.camera.pitch + dy * 0.006, 0.24, 1.05);
+            }
+          } catch (_err) {
+            activeCanvasPointers.delete(e.pointerId);
+            syncCanvasGestureMode();
+          }
+        });
+
+        const onCamEnd = function (e) {
+          try {
+            if (!activeCanvasPointers.has(e.pointerId)) return;
+            const wasSingleTap =
+              activeCanvasPointers.size === 1 &&
+              e.pointerId === orbitPointerId &&
+              !pinchActive &&
+              !suppressNextTap &&
+              orbitDragDist <= 7;
+            const tapX = isFiniteNum(e.clientX) ? e.clientX : orbitTapX;
+            const tapY = isFiniteNum(e.clientY) ? e.clientY : orbitTapY;
+
+            activeCanvasPointers.delete(e.pointerId);
+            syncCanvasGestureMode();
+
+            if (wasSingleTap) {
+              handleCanvasTap(tapX, tapY);
+            }
+          } catch (_err) {
+            activeCanvasPointers.delete(e.pointerId);
+            syncCanvasGestureMode();
+          }
+        };
+
+        canvas.addEventListener("pointerup", onCamEnd);
+        canvas.addEventListener("pointercancel", onCamEnd);
+
+        canvas.addEventListener(
+          "wheel",
+          function (e) {
+            try {
+              e.preventDefault();
+              if (!isFiniteNum(e.deltaY)) return;
+              const baseDist = isFiniteNum(state.camera.targetDistance)
+                ? state.camera.targetDistance
+                : state.camera.distance;
+              state.camera.targetDistance = clamp(
+                baseDist + e.deltaY * 0.004,
+                CAM_MIN_DIST,
+                CAM_MAX_DIST
+              );
+            } catch (_err) {
+              // Safe no-op
+            }
+          },
+          { passive: false }
+        );
+      }
+
+      window.addEventListener("pointercancel", function (e) {
+        if (e.pointerId === joyPointerId) releaseJoystick();
+        if (activeCanvasPointers.has(e.pointerId)) {
+          activeCanvasPointers.delete(e.pointerId);
+          syncCanvasGestureMode();
+        }
+      });
+
+      window.addEventListener("keydown", function (e) {
+        try {
+          if (e.code) {
+            state.input.keys[e.code] = true;
+          }
+          if (e.code === "KeyE" || e.code === "KeyF") {
+            if (state.nearby.type) {
+              handleFloatingPromptClick(null);
+            }
+          } else if (e.code === "Space") {
+            if (hasActiveMiniServing()) {
+              handleEatMukbang();
+            }
+          }
+        } catch (_err) {
+          // Safe no-op
+        }
+      });
+
+      window.addEventListener("keyup", function (e) {
+        try {
+          if (e.code) {
+            state.input.keys[e.code] = false;
+          }
+        } catch (_err) {
+          // Safe no-op
+        }
+      });
+
+      // =========================================================================
+      // 7. PROCEDURAL TEXTURES, 12 DESSERT TRAYS, AVATAR RIG & RESOURCE DISPOSAL
+      // =========================================================================
+      function seededRand(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function hexToRgb(hex) {
+        return {
+          r: (hex >> 16) & 255,
+          g: (hex >> 8) & 255,
+          b: hex & 255
+        };
+      }
+
+      function createWoodFloorTexture(THREE) {
+        const size = 256;
+        const canvasTex = document.createElement("canvas");
+        canvasTex.width = size;
+        canvasTex.height = size;
+        const ctx = canvasTex.getContext("2d");
+        const rand = seededRand(90210);
+
+        ctx.fillStyle = "#b98358";
+        ctx.fillRect(0, 0, size, size);
+
+        const plankCount = 8;
+        const plankH = size / plankCount;
+        for (let row = 0; row < plankCount; row++) {
+          const y0 = row * plankH;
+          const isAlt = row % 2 === 1;
+          const toneShift = Math.round((rand() - 0.5) * 12);
+          const r = clamp((isAlt ? 157 : 185) + toneShift, 130, 212);
+          const g = clamp((isAlt ? 105 : 131) + toneShift, 84, 158);
+          const b = clamp((isAlt ? 65 : 88) + toneShift, 52, 115);
+          ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
+          ctx.fillRect(0, y0, size, plankH);
+
+          for (let gLine = 0; gLine < 9; gLine++) {
+            const gy = y0 + 3 + rand() * (plankH - 6);
+            ctx.strokeStyle =
+              gLine % 2 === 0 ? "rgba(92, 58, 34, 0.16)" : "rgba(232, 198, 166, 0.14)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.bezierCurveTo(
+              size * 0.33,
+              gy + (rand() - 0.5) * 4,
+              size * 0.66,
+              gy + (rand() - 0.5) * 4,
+              size,
+              gy
+            );
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = "rgba(86, 54, 32, 0.36)";
+          ctx.fillRect(0, y0 + plankH - 1.5, size, 1.5);
+
+          const jointX = ((row * 97 + 40) % (size - 24)) + 12;
+          ctx.fillRect(jointX, y0, 1.5, plankH);
+        }
+
+        const tex = new THREE.CanvasTexture(canvasTex);
+        if (THREE.sRGBEncoding !== undefined) {
+          tex.encoding = THREE.sRGBEncoding;
+        }
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 6);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createTrayAccentTexture(THREE, spec) {
+        const key = "tray-label-" + spec.id;
+        if (proceduralDessertTexCache[key]) {
+          return proceduralDessertTexCache[key].map;
+        }
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 64;
+        const ctx = c.getContext("2d");
+
+        const rgb = hexToRgb(spec.cakeHex);
+        ctx.fillStyle = "rgb(" + rgb.r + "," + rgb.g + "," + rgb.b + ")";
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        ctx.strokeStyle = "rgba(255, 248, 250, 0.58)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+
+        ctx.fillStyle = "#fff8fa";
+        ctx.font = "bold 16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(spec.name.toUpperCase(), c.width * 0.5, c.height * 0.52);
+
+        const tex = new THREE.CanvasTexture(c);
+        if (THREE.sRGBEncoding !== undefined) {
+          tex.encoding = THREE.sRGBEncoding;
+        }
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.needsUpdate = true;
+        proceduralDessertTexCache[key] = { map: tex, bumpMap: null, roughnessMap: null };
+        return tex;
+      }
+
+      function getProceduralDessertTextures(THREE, spec) {
+        const key = spec.id;
+        if (proceduralDessertTexCache[key]) {
+          return proceduralDessertTexCache[key];
+        }
+
+        const size = 128;
+        const rand = seededRand(
+          spec.id.split("").reduce(function (acc, ch) {
+            return acc * 31 + ch.charCodeAt(0);
+          }, 137)
+        );
+
+        const albedoCanvas = document.createElement("canvas");
+        albedoCanvas.width = size;
+        albedoCanvas.height = size;
+        const actx = albedoCanvas.getContext("2d");
+
+        const bumpCanvas = document.createElement("canvas");
+        bumpCanvas.width = size;
+        bumpCanvas.height = size;
+        const bctx = bumpCanvas.getContext("2d");
+
+        const roughCanvas = document.createElement("canvas");
+        roughCanvas.width = size;
+        roughCanvas.height = size;
+        const rctx = roughCanvas.getContext("2d");
+
+        const baseRgb = hexToRgb(spec.toppingHex);
+        const accentRgb = hexToRgb(spec.accentHex);
+
+        actx.fillStyle = "rgb(" + baseRgb.r + "," + baseRgb.g + "," + baseRgb.b + ")";
+        actx.fillRect(0, 0, size, size);
+
+        bctx.fillStyle = "rgb(128,128,128)";
+        bctx.fillRect(0, 0, size, size);
+
+        const baseRoughByte = clamp(Math.round((spec.toppingRoughness || 0.5) * 255), 60, 235);
+        rctx.fillStyle = "rgb(" + baseRoughByte + "," + baseRoughByte + "," + baseRoughByte + ")";
+        rctx.fillRect(0, 0, size, size);
+
+        if (spec.textureStyle === "sponge" || spec.textureStyle === "cocoa") {
+          for (let i = 0; i < 420; i++) {
+            const x = rand() * size;
+            const y = rand() * size;
+            const rad = 0.8 + rand() * 2.1;
+            const dark = rand() > 0.45;
+            actx.fillStyle = dark
+              ? "rgba(" +
+                Math.max(0, baseRgb.r - 28) +
+                "," +
+                Math.max(0, baseRgb.g - 28) +
+                "," +
+                Math.max(0, baseRgb.b - 28) +
+                ",0.34)"
+              : "rgba(245,235,230,0.22)";
+            actx.beginPath();
+            actx.arc(x, y, rad, 0, Math.PI * 2);
+            actx.fill();
+
+            const bVal = dark ? 96 : 156;
+            bctx.fillStyle = "rgb(" + bVal + "," + bVal + "," + bVal + ")";
+            bctx.beginPath();
+            bctx.arc(x, y, rad, 0, Math.PI * 2);
+            bctx.fill();
+          }
+        } else if (spec.textureStyle === "brownie") {
+          for (let i = 0; i < 160; i++) {
+            const x = rand() * size;
+            const y = rand() * size;
+            const w = 4 + rand() * 14;
+            const h = 1.5 + rand() * 3.5;
+            actx.fillStyle = "rgba(232, 212, 204, 0.16)";
+            actx.fillRect(x, y, w, h);
+
+            bctx.fillStyle = "rgb(90,90,90)";
+            bctx.fillRect(x, y, w, h);
+
+            rctx.fillStyle = "rgb(190,190,190)";
+            rctx.fillRect(x, y, w, h);
+          }
+        } else if (spec.textureStyle === "glaze") {
+          for (let i = 0; i < 55; i++) {
+            const x = rand() * size;
+            const y = rand() * size;
+            const w = 5 + rand() * 8;
+            const h = 2.5 + rand() * 3.5;
+            const c = i % 2 === 0 ? accentRgb : { r: 245, g: 238, b: 224 };
+            actx.save();
+            actx.translate(x, y);
+            actx.rotate(rand() * Math.PI);
+            actx.fillStyle = "rgba(" + c.r + "," + c.g + "," + c.b + ",0.88)";
+            actx.fillRect(-w * 0.5, -h * 0.5, w, h);
+            actx.restore();
+
+            bctx.fillStyle = "rgb(176,176,176)";
+            bctx.fillRect(x - 2, y - 2, 4, 4);
+          }
+        } else if (spec.textureStyle === "pastry") {
+          for (let y = 0; y < size; y += 8) {
+            actx.strokeStyle = "rgba(92, 56, 36, 0.22)";
+            actx.lineWidth = 2;
+            actx.beginPath();
+            actx.moveTo(0, y + (rand() - 0.5) * 3);
+            actx.lineTo(size, y + (rand() - 0.5) * 3);
+            actx.stroke();
+
+            bctx.strokeStyle = "rgb(104,104,104)";
+            bctx.lineWidth = 2;
+            bctx.beginPath();
+            bctx.moveTo(0, y);
+            bctx.lineTo(size, y);
+            bctx.stroke();
+          }
+        } else {
+          for (let i = 0; i < 90; i++) {
+            const x = rand() * size;
+            const y = rand() * size;
+            const r = 1.2 + rand() * 3.2;
+            actx.fillStyle = "rgba(255,250,245,0.14)";
+            actx.beginPath();
+            actx.arc(x, y, r, 0, Math.PI * 2);
+            actx.fill();
+          }
+        }
+
+        const map = new THREE.CanvasTexture(albedoCanvas);
+        const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+        const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+
+        if (THREE.sRGBEncoding !== undefined) {
+          map.encoding = THREE.sRGBEncoding;
+        }
+        const texList = [map, bumpMap, roughnessMap];
+        for (let t = 0; t < texList.length; t++) {
+          texList[t].wrapS = THREE.RepeatWrapping;
+          texList[t].wrapT = THREE.RepeatWrapping;
+          texList[t].repeat.set(2, 2);
+          texList[t].needsUpdate = true;
+        }
+
+        const bundle = { map: map, bumpMap: bumpMap, roughnessMap: roughnessMap };
+        proceduralDessertTexCache[key] = bundle;
+        return bundle;
+      }
+
+      function createTableMesh(THREE, width, height, depth, topHex, rimHex) {
+        const w = positiveScale(width, 1.2);
+        const h = positiveScale(height, 0.85);
+        const d = positiveScale(depth, 1.2);
+
+        const group = new THREE.Group();
+        const topMat = new THREE.MeshStandardMaterial({
+          color: topHex || 0xe3c2cf,
+          roughness: 0.78,
+          metalness: 0.02
+        });
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: rimHex || 0xc492a6,
+          roughness: 0.74,
+          metalness: 0.04
+        });
+        const legMat = new THREE.MeshStandardMaterial({
+          color: 0xc9a58c,
+          roughness: 0.82,
+          metalness: 0.02
+        });
+
+        const topThickness = 0.065;
+        const topMesh = new THREE.Mesh(new THREE.BoxGeometry(w, topThickness, d), topMat);
+        topMesh.position.set(0, h - topThickness * 0.5, 0);
+        topMesh.castShadow = true;
+        topMesh.receiveShadow = true;
+        group.add(topMesh);
+
+        const apronH = 0.05;
+        const apronMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.2, w - 0.12), apronH, Math.max(0.2, d - 0.12)),
+          rimMat
+        );
+        apronMesh.position.set(0, h - topThickness - apronH * 0.5, 0);
+        apronMesh.castShadow = true;
+        apronMesh.receiveShadow = true;
+        group.add(apronMesh);
+
+        const legH = Math.max(0.1, h - topThickness);
+        const legGeo = new THREE.BoxGeometry(0.08, legH, 0.08);
+        const ox = Math.max(0.12, Math.min(w * 0.5 - 0.12, 3.6));
+        const oz = Math.max(0.12, Math.min(d * 0.5 - 0.12, 3.6));
+        const legPositions = [
+          [-ox, -oz],
+          [ox, -oz],
+          [-ox, oz],
+          [ox, oz]
+        ];
+        for (let i = 0; i < legPositions.length; i++) {
+          const leg = new THREE.Mesh(legGeo, legMat);
+          leg.position.set(legPositions[i][0], legH * 0.5, legPositions[i][1]);
+          leg.castShadow = true;
+          leg.receiveShadow = true;
+          group.add(leg);
+        }
+
+        return group;
+      }
+
+      function createPlateMesh(THREE, rimHex, radius) {
+        const rad = positiveScale(radius, 0.28);
+        const group = new THREE.Group();
+
+        const porcelainMat = new THREE.MeshStandardMaterial({
+          color: 0xe8e2e5,
+          roughness: 0.62,
+          metalness: 0.02
+        });
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: rimHex || 0xd17997,
+          roughness: 0.65,
+          metalness: 0.04
+        });
+
+        const baseDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(rad * 0.86, rad * 0.72, MINI_PLATE_SPECS.thickness, 24),
+          porcelainMat
+        );
+        baseDisc.position.y = MINI_PLATE_SPECS.thickness * 0.5;
+        baseDisc.castShadow = true;
+        baseDisc.receiveShadow = true;
+        group.add(baseDisc);
+
+        const rimRing = new THREE.Mesh(
+          new THREE.TorusGeometry(rad * 0.88, rad * 0.09, 12, 28),
+          rimMat
+        );
+        rimRing.rotation.x = Math.PI * 0.5;
+        rimRing.position.y = MINI_PLATE_SPECS.thickness;
+        rimRing.castShadow = true;
+        rimRing.receiveShadow = true;
+        group.add(rimRing);
+
+        return group;
+      }
+
+      function createSculptedDessertTray(THREE, spec, dessertType) {
+        const group = new THREE.Group();
+        const w = positiveScale(spec.trayW, 0.82);
+        const d = positiveScale(spec.trayD, 1.32);
+        const baseY = spec.trayY;
+        const texBundle = getProceduralDessertTextures(THREE, dessertType);
+        const labelTex = createTrayAccentTexture(THREE, dessertType);
+
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0xe6d4da,
+          bumpMap: texBundle.bumpMap,
+          bumpScale: 0.002,
+          roughness: 0.76,
+          metalness: 0.04
+        });
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: dessertType ? dessertType.cakeHex : 0xd4a88c,
+          roughness: 0.68,
+          metalness: 0.05
+        });
+        const linerMat = new THREE.MeshStandardMaterial({
+          color: 0xe8e1dc,
+          roughness: 0.85,
+          metalness: 0.0
+        });
+        const goldHandleMat = new THREE.MeshStandardMaterial({
+          color: 0xc9a359,
+          roughness: 0.52,
+          metalness: 0.35
+        });
+        const plaqueMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: labelTex,
+          roughness: 0.68,
+          metalness: 0.02
+        });
+
+        const baseBox = new THREE.Mesh(new THREE.BoxGeometry(w, 0.032, d), bodyMat);
+        baseBox.position.set(spec.trayX, baseY + 0.016, spec.trayZ);
+        baseBox.castShadow = true;
+        baseBox.receiveShadow = true;
+        group.add(baseBox);
+
+        const liner = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(0.2, w - 0.14), 0.012, Math.max(0.2, d - 0.14)),
+          linerMat
+        );
+        liner.position.set(spec.trayX, baseY + 0.037, spec.trayZ);
+        liner.receiveShadow = true;
+        group.add(liner);
+
+        const rimT = 0.046;
+        const rimH = 0.048;
+        const frontRim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, rimH, rimT), rimMat);
+        frontRim.position.set(
+          spec.trayX,
+          baseY + rimH * 0.5 + 0.012,
+          spec.trayZ + d * 0.5 - rimT * 0.35
+        );
+        frontRim.castShadow = true;
+        frontRim.receiveShadow = true;
+        group.add(frontRim);
+
+        const backRim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, rimH, rimT), rimMat);
+        backRim.position.set(
+          spec.trayX,
+          baseY + rimH * 0.5 + 0.012,
+          spec.trayZ - d * 0.5 + rimT * 0.35
+        );
+        backRim.castShadow = true;
+        backRim.receiveShadow = true;
+        group.add(backRim);
+
+        const leftRim = new THREE.Mesh(new THREE.BoxGeometry(rimT, rimH, d - rimT), rimMat);
+        leftRim.position.set(
+          spec.trayX - w * 0.5 + rimT * 0.35,
+          baseY + rimH * 0.5 + 0.012,
+          spec.trayZ
+        );
+        leftRim.castShadow = true;
+        leftRim.receiveShadow = true;
+        group.add(leftRim);
+
+        const rightRim = new THREE.Mesh(new THREE.BoxGeometry(rimT, rimH, d - rimT), rimMat);
+        rightRim.position.set(
+          spec.trayX + w * 0.5 - rimT * 0.35,
+          baseY + rimH * 0.5 + 0.012,
+          spec.trayZ
+        );
+        rightRim.castShadow = true;
+        rightRim.receiveShadow = true;
+        group.add(rightRim);
+
+        const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.085, 0.016), plaqueMat);
+        plaque.position.set(spec.trayX, baseY + 0.044, spec.trayZ + d * 0.5 + 0.016);
+        plaque.rotation.x = -0.22;
+        plaque.castShadow = true;
+        group.add(plaque);
+
+        const handleBar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.014, 0.014, Math.min(0.46, w * 0.56), 12),
+          goldHandleMat
+        );
+        handleBar.rotation.z = Math.PI * 0.5;
+        handleBar.position.set(spec.trayX, baseY + 0.045, spec.trayZ + d * 0.5 + 0.042);
+        handleBar.castShadow = true;
+        group.add(handleBar);
+
+        const postGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.036, 10);
+        const postL = new THREE.Mesh(postGeo, goldHandleMat);
+        postL.position.set(spec.trayX - 0.16, baseY + 0.03, spec.trayZ + d * 0.5 + 0.018);
+        group.add(postL);
+
+        const postR = new THREE.Mesh(postGeo, goldHandleMat);
+        postR.position.set(spec.trayX + 0.16, baseY + 0.03, spec.trayZ + d * 0.5 + 0.018);
+        group.add(postR);
+
+        return group;
+      }
+
+      // 12 distinct multi-part 3D dessert silhouettes
+      function createSquareDessertBiteMesh(THREE, spec, size) {
+        const group = new THREE.Group();
+        const s = positiveScale(size, 0.24);
+        const texBundle = getProceduralDessertTextures(THREE, spec);
+
+        const baseH = s * 0.24;
+        const creamH = s * 0.12;
+
+        const baseMat = new THREE.MeshStandardMaterial({
+          color: spec.cakeHex,
+          bumpMap: texBundle.bumpMap,
+          bumpScale: 0.004,
+          roughness: 0.84,
+          metalness: 0.0
+        });
+        const creamMat = new THREE.MeshStandardMaterial({
+          color: spec.creamHex,
+          roughness: 0.72,
+          metalness: 0.0
+        });
+        const topMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: texBundle.map,
+          bumpMap: texBundle.bumpMap,
+          bumpScale: 0.006,
+          roughnessMap: texBundle.roughnessMap,
+          roughness: clamp(spec.toppingRoughness || 0.55, 0.38, 0.9),
+          metalness: 0.0
+        });
+        const accentMat = new THREE.MeshStandardMaterial({
+          color: spec.accentHex,
+          roughness: 0.64,
+          metalness: 0.0
+        });
+
+        if (spec.kind === "shortcake") {
+          const sponge = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.42, s * 0.44, baseH + creamH * 0.7, 20),
+            baseMat
+          );
+          sponge.position.y = (baseH + creamH * 0.7) * 0.5;
+          sponge.castShadow = true;
+          sponge.receiveShadow = true;
+          group.add(sponge);
+
+          const swirl = new THREE.Mesh(
+            new THREE.TorusGeometry(s * 0.24, s * 0.065, 12, 20),
+            creamMat
+          );
+          swirl.rotation.x = Math.PI * 0.5;
+          swirl.position.y = baseH + creamH * 0.82;
+          swirl.castShadow = true;
+          group.add(swirl);
+
+          const berryHalf = new THREE.Mesh(
+            new THREE.SphereGeometry(s * 0.145, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+            topMat
+          );
+          berryHalf.position.set(0, baseH + creamH * 0.88, 0);
+          berryHalf.castShadow = true;
+          group.add(berryHalf);
+
+          const leaf = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.14, s * 0.025, s * 0.06),
+            accentMat
+          );
+          leaf.position.set(s * 0.08, baseH + creamH + s * 0.12, 0.02);
+          leaf.rotation.z = -0.35;
+          group.add(leaf);
+        } else if (spec.kind === "brownie") {
+          const slab = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.92, baseH + creamH * 0.6, s * 0.92),
+            baseMat
+          );
+          slab.position.y = (baseH + creamH * 0.6) * 0.5;
+          slab.castShadow = true;
+          slab.receiveShadow = true;
+          group.add(slab);
+
+          const drizzle = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.78, s * 0.03, s * 0.16),
+            topMat
+          );
+          drizzle.position.set(0, baseH + creamH * 0.65, -s * 0.12);
+          drizzle.rotation.y = 0.22;
+          group.add(drizzle);
+
+          const drizzle2 = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.74, s * 0.03, s * 0.14),
+            topMat
+          );
+          drizzle2.position.set(0, baseH + creamH * 0.65, s * 0.16);
+          drizzle2.rotation.y = -0.18;
+          group.add(drizzle2);
+
+          const walnut = new THREE.Mesh(new THREE.DodecahedronGeometry(s * 0.12, 0), accentMat);
+          walnut.scale.set(1.2, 0.75, 0.95);
+          walnut.position.set(0, baseH + creamH * 0.74, 0);
+          walnut.castShadow = true;
+          group.add(walnut);
+        } else if (spec.kind === "pudding") {
+          const custard = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.42, s * 0.35, baseH, 20),
+            creamMat
+          );
+          custard.position.y = baseH * 0.5;
+          custard.castShadow = true;
+          custard.receiveShadow = true;
+          group.add(custard);
+
+          const mangoDome = new THREE.Mesh(
+            new THREE.SphereGeometry(s * 0.34, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            topMat
+          );
+          mangoDome.scale.set(1.05, 0.85, 1.05);
+          mangoDome.position.y = baseH * 0.92;
+          mangoDome.castShadow = true;
+          group.add(mangoDome);
+
+          const mint = new THREE.Mesh(new THREE.ConeGeometry(s * 0.08, s * 0.14, 6), accentMat);
+          mint.position.set(0, baseH + s * 0.21, 0);
+          mint.rotation.z = 0.25;
+          group.add(mint);
+        } else if (spec.kind === "tiramisu") {
+          const tier1 = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.92, baseH * 0.7, s * 0.74),
+            baseMat
+          );
+          tier1.position.y = baseH * 0.35;
+          tier1.castShadow = true;
+          group.add(tier1);
+
+          const tier2 = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.92, creamH * 0.85, s * 0.74),
+            creamMat
+          );
+          tier2.position.y = baseH * 0.7 + creamH * 0.425;
+          tier2.castShadow = true;
+          group.add(tier2);
+
+          const cocoaDust = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.88, s * 0.025, s * 0.7),
+            topMat
+          );
+          cocoaDust.position.y = baseH * 0.7 + creamH * 0.85 + s * 0.0125;
+          group.add(cocoaDust);
+
+          const curl = new THREE.Mesh(
+            new THREE.TorusGeometry(s * 0.11, s * 0.032, 10, 16),
+            accentMat
+          );
+          curl.position.set(0, baseH * 0.7 + creamH * 0.85 + s * 0.06, 0);
+          curl.rotation.y = 0.6;
+          group.add(curl);
+        } else if (spec.kind === "roll") {
+          const rollCyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.27, s * 0.27, s * 0.88, 20),
+            baseMat
+          );
+          rollCyl.rotation.z = Math.PI * 0.5;
+          rollCyl.position.y = s * 0.27;
+          rollCyl.castShadow = true;
+          rollCyl.receiveShadow = true;
+          group.add(rollCyl);
+
+          const spiralCore = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.15, s * 0.15, s * 0.9, 16),
+            creamMat
+          );
+          spiralCore.rotation.z = Math.PI * 0.5;
+          spiralCore.position.y = s * 0.27;
+          group.add(spiralCore);
+
+          const matchTop = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.84, s * 0.03, s * 0.14),
+            topMat
+          );
+          matchTop.position.set(0, s * 0.545, 0);
+          group.add(matchTop);
+        } else if (spec.kind === "donut") {
+          const donutMesh = new THREE.Mesh(
+            new THREE.TorusGeometry(s * 0.30, s * 0.135, 14, 24),
+            baseMat
+          );
+          donutMesh.rotation.x = Math.PI * 0.5;
+          donutMesh.position.y = s * 0.15;
+          donutMesh.castShadow = true;
+          donutMesh.receiveShadow = true;
+          group.add(donutMesh);
+
+          const glazeCap = new THREE.Mesh(
+            new THREE.TorusGeometry(s * 0.30, s * 0.115, 12, 24, Math.PI * 1.65),
+            topMat
+          );
+          glazeCap.rotation.x = Math.PI * 0.5;
+          glazeCap.position.y = s * 0.185;
+          group.add(glazeCap);
+
+          const sprinkle = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.11, s * 0.03, s * 0.035),
+            accentMat
+          );
+          sprinkle.position.set(s * 0.12, s * 0.30, s * 0.08);
+          sprinkle.rotation.y = 0.4;
+          group.add(sprinkle);
+        } else if (spec.kind === "tartlet") {
+          const tartShell = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.44, s * 0.35, baseH + creamH * 0.5, 18),
+            baseMat
+          );
+          tartShell.position.y = (baseH + creamH * 0.5) * 0.5;
+          tartShell.castShadow = true;
+          group.add(tartShell);
+
+          const vanillaBed = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.38, s * 0.38, s * 0.05, 18),
+            creamMat
+          );
+          vanillaBed.position.y = baseH + creamH * 0.5;
+          group.add(vanillaBed);
+
+          const berry1 = new THREE.Mesh(new THREE.SphereGeometry(s * 0.12, 12, 10), topMat);
+          berry1.position.set(-s * 0.12, baseH + creamH * 0.5 + s * 0.07, s * 0.05);
+          berry1.castShadow = true;
+          group.add(berry1);
+
+          const berry2 = new THREE.Mesh(new THREE.SphereGeometry(s * 0.11, 12, 10), accentMat);
+          berry2.position.set(s * 0.12, baseH + creamH * 0.5 + s * 0.065, -s * 0.06);
+          berry2.castShadow = true;
+          group.add(berry2);
+        } else if (spec.kind === "pannacotta") {
+          const cup = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.36, s * 0.28, baseH + creamH, 20),
+            creamMat
+          );
+          cup.position.y = (baseH + creamH) * 0.5;
+          cup.castShadow = true;
+          group.add(cup);
+
+          const compote = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.34, s * 0.34, s * 0.075, 20),
+            topMat
+          );
+          compote.position.y = baseH + creamH + s * 0.03;
+          group.add(compote);
+
+          const berryDrop = new THREE.Mesh(new THREE.SphereGeometry(s * 0.10, 12, 10), accentMat);
+          berryDrop.position.set(0, baseH + creamH + s * 0.09, 0);
+          group.add(berryDrop);
+        } else if (spec.kind === "cupcake") {
+          const liner = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.36, s * 0.26, baseH * 1.15, 16),
+            creamMat
+          );
+          liner.position.y = baseH * 1.15 * 0.5;
+          liner.castShadow = true;
+          group.add(liner);
+
+          const cakeDome = new THREE.Mesh(
+            new THREE.SphereGeometry(s * 0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6),
+            baseMat
+          );
+          cakeDome.position.y = baseH * 1.05;
+          cakeDome.castShadow = true;
+          group.add(cakeDome);
+
+          const ganache = new THREE.Mesh(
+            new THREE.SphereGeometry(s * 0.27, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            topMat
+          );
+          ganache.position.y = baseH * 1.25;
+          ganache.castShadow = true;
+          group.add(ganache);
+        } else if (spec.kind === "macaron") {
+          const shellH = s * 0.12;
+          const bottomShell = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.38, s * 0.36, shellH, 20),
+            baseMat
+          );
+          bottomShell.position.y = shellH * 0.5;
+          bottomShell.castShadow = true;
+          group.add(bottomShell);
+
+          const pied = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.39, s * 0.39, s * 0.03, 20),
+            creamMat
+          );
+          pied.position.y = shellH + s * 0.015;
+          group.add(pied);
+
+          const filling = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.34, s * 0.34, s * 0.06, 20),
+            accentMat
+          );
+          filling.position.y = shellH + s * 0.06;
+          group.add(filling);
+
+          const topShell = new THREE.Mesh(
+            new THREE.SphereGeometry(s * 0.38, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
+            topMat
+          );
+          topShell.scale.set(1, 0.42, 1);
+          topShell.position.y = shellH + s * 0.09;
+          topShell.castShadow = true;
+          group.add(topShell);
+        } else if (spec.kind === "meringue") {
+          const crust = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.90, s * 0.10, s * 0.76),
+            baseMat
+          );
+          crust.position.y = s * 0.05;
+          crust.castShadow = true;
+          group.add(crust);
+
+          const curd = new THREE.Mesh(
+            new THREE.BoxGeometry(s * 0.88, s * 0.11, s * 0.74),
+            creamMat
+          );
+          curd.position.y = s * 0.155;
+          curd.castShadow = true;
+          group.add(curd);
+
+          const peakOffsets = [
+            [-s * 0.24, -s * 0.14, s * 0.16],
+            [ s * 0.02,  s * 0.04, s * 0.22],
+            [ s * 0.25, -s * 0.10, s * 0.15],
+            [-s * 0.14,  s * 0.18, s * 0.14],
+            [ s * 0.16,  s * 0.16, s * 0.14]
+          ];
+          for (let p = 0; p < peakOffsets.length; p++) {
+            const pk = peakOffsets[p];
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(s * 0.15, pk[2], 12), topMat);
+            cone.position.set(pk[0], s * 0.21 + pk[2] * 0.5, pk[1]);
+            cone.castShadow = true;
+            group.add(cone);
+          }
+        } else {
+          const stickGeo = new THREE.CylinderGeometry(s * 0.075, s * 0.075, s * 0.68, 12);
+          const stick1 = new THREE.Mesh(stickGeo, baseMat);
+          stick1.rotation.z = Math.PI * 0.5;
+          stick1.rotation.y = 0.25;
+          stick1.position.set(-s * 0.08, s * 0.075, -s * 0.18);
+          stick1.castShadow = true;
+          group.add(stick1);
+
+          const stick2 = new THREE.Mesh(stickGeo, accentMat);
+          stick2.rotation.z = Math.PI * 0.5;
+          stick2.rotation.y = -0.18;
+          stick2.position.set(-s * 0.05, s * 0.075, s * 0.04);
+          stick2.castShadow = true;
+          group.add(stick2);
+
+          const dipCup = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.19, s * 0.15, s * 0.26, 16),
+            creamMat
+          );
+          dipCup.position.set(s * 0.28, s * 0.13, s * 0.16);
+          dipCup.castShadow = true;
+          group.add(dipCup);
+
+          const chocDip = new THREE.Mesh(
+            new THREE.CylinderGeometry(s * 0.165, s * 0.165, s * 0.05, 16),
+            topMat
+          );
+          chocDip.position.set(s * 0.28, s * 0.24, s * 0.16);
+          group.add(chocDip);
+        }
+
+        return group;
+      }
+
+      function createDiningTableAndChair(THREE) {
+        const group = new THREE.Group();
+
+        const diningTable = createTableMesh(
+          THREE,
+          diningZone.tableWidth,
+          diningZone.tableTopY,
+          diningZone.tableDepth,
+          0xe6d2da,
+          0xc895ab
+        );
+        diningTable.position.set(diningZone.tableX, 0, diningZone.tableZ);
+        group.add(diningTable);
+
+        const chairGroup = new THREE.Group();
+        chairGroup.position.set(DINING_LAYOUT.chairX, 0, DINING_LAYOUT.chairZ);
+        chairGroup.rotation.y = DINING_LAYOUT.chairYaw;
+
+        const seatMat = new THREE.MeshStandardMaterial({
+          color: 0xc5e0d5,
+          roughness: 0.78,
+          metalness: 0.02
+        });
+        const cushionMat = new THREE.MeshStandardMaterial({
+          color: 0xe8d8df,
+          roughness: 0.74,
+          metalness: 0.0
+        });
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: 0xc9a58c,
+          roughness: 0.82,
+          metalness: 0.02
+        });
+
+        const cushionH = 0.024;
+        const baseSeatH = Math.max(0.02, CHAIR_SPECS.seatThickness - cushionH);
+
+        const seatBase = new THREE.Mesh(
+          new THREE.BoxGeometry(CHAIR_SPECS.seatWidth, baseSeatH, CHAIR_SPECS.seatDepth),
+          seatMat
+        );
+        seatBase.position.set(0, DINING_LAYOUT.seatTopY - cushionH - baseSeatH * 0.5, 0);
+        seatBase.castShadow = true;
+        seatBase.receiveShadow = true;
+        chairGroup.add(seatBase);
+
+        const seatCushion = new THREE.Mesh(
+          new THREE.BoxGeometry(CHAIR_SPECS.seatWidth * 0.94, cushionH, CHAIR_SPECS.seatDepth * 0.94),
+          cushionMat
+        );
+        seatCushion.position.set(0, DINING_LAYOUT.seatTopY - cushionH * 0.5, 0);
+        seatCushion.castShadow = true;
+        seatCushion.receiveShadow = true;
+        chairGroup.add(seatCushion);
+
+        const backMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(
+            CHAIR_SPECS.seatWidth,
+            CHAIR_SPECS.backHeight,
+            CHAIR_SPECS.backThickness
+          ),
+          seatMat
+        );
+        backMesh.position.set(
+          0,
+          DINING_LAYOUT.seatTopY + CHAIR_SPECS.backHeight * 0.5,
+          -CHAIR_SPECS.seatDepth * 0.5 + CHAIR_SPECS.backThickness * 0.5
+        );
+        backMesh.castShadow = true;
+        backMesh.receiveShadow = true;
+        chairGroup.add(backMesh);
+
+        const legBottomY = 0.0;
+        const legTopY = DINING_LAYOUT.seatTopY - CHAIR_SPECS.seatThickness;
+        const legH = Math.max(0.08, legTopY - legBottomY);
+        const cLegGeo = new THREE.BoxGeometry(0.055, legH, 0.055);
+        const lx = CHAIR_SPECS.seatWidth * 0.5 - 0.06;
+        const lz = CHAIR_SPECS.seatDepth * 0.5 - 0.06;
+        const cLegCoords = [
+          [-lx, -lz],
+          [lx, -lz],
+          [-lx, lz],
+          [lx, lz]
+        ];
+        for (let i = 0; i < cLegCoords.length; i++) {
+          const leg = new THREE.Mesh(cLegGeo, frameMat);
+          leg.position.set(cLegCoords[i][0], legBottomY + legH * 0.5, cLegCoords[i][1]);
+          leg.castShadow = true;
+          leg.receiveShadow = true;
+          chairGroup.add(leg);
+        }
+        group.add(chairGroup);
+
+        const tablePlateSlotsList = [];
+        for (let idx = 0; idx < MAX_TABLE_PLATES; idx++) {
+          const spot = DINING_LAYOUT.tablePlateSpots[idx];
+          const pGroup = new THREE.Group();
+          pGroup.position.set(spot.x, diningZone.tableTopY, spot.z);
+          pGroup.visible = false;
+
+          const rimHex = idx === 0 ? 0xd17997 : 0x8b82c9;
+          const pDisc = createPlateMesh(THREE, rimHex, 0.25);
+          pGroup.add(pDisc);
+
+          const pItemsContainer = new THREE.Group();
+          pItemsContainer.position.set(0, MINI_PLATE_SPECS.thickness, 0);
+          pGroup.add(pItemsContainer);
+
+          group.add(pGroup);
+          tablePlateSlotsList.push({
+            plateIndex: idx,
+            group: pGroup,
+            itemsContainer: pItemsContainer
+          });
+        }
+
+        const miniPlateGroup = new THREE.Group();
+        miniPlateGroup.position.set(
+          DINING_LAYOUT.miniPlateX,
+          diningZone.tableTopY,
+          DINING_LAYOUT.miniPlateZ
+        );
+        miniPlateGroup.visible = false;
+        const miniPlateDisc = createPlateMesh(THREE, 0x6ab399, MINI_PLATE_SPECS.radius);
+        miniPlateGroup.add(miniPlateDisc);
+
+        const miniPlateItemHolder = new THREE.Group();
+        miniPlateItemHolder.position.set(0, MINI_PLATE_SPECS.thickness, 0);
+        miniPlateGroup.add(miniPlateItemHolder);
+        group.add(miniPlateGroup);
+
+        return {
+          group: group,
+          tablePlateSlotsList: tablePlateSlotsList,
+          miniPlateGroup: miniPlateGroup,
+          miniPlateItemHolder: miniPlateItemHolder
+        };
+      }
+
+      function createRobloxAvatarRig(THREE) {
+        const root = new THREE.Group();
+
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(0, 0.02, 0);
+        root.add(hipPivot);
+
+        const upperBodyPivot = new THREE.Group();
+        hipPivot.add(upperBodyPivot);
+
+        const hoodieMat = new THREE.MeshStandardMaterial({
+          color: 0xe3b3c4,
+          roughness: 0.78,
+          metalness: 0.0
+        });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: 0xe8dcd6,
+          roughness: 0.78,
+          metalness: 0.0
+        });
+        const skinMat = new THREE.MeshStandardMaterial({
+          color: 0xe3b9a3,
+          roughness: 0.75,
+          metalness: 0.0
+        });
+        const pantsMat = new THREE.MeshStandardMaterial({
+          color: 0x6b5868,
+          roughness: 0.82,
+          metalness: 0.0
+        });
+        const hairMat = new THREE.MeshStandardMaterial({
+          color: 0xd97599,
+          roughness: 0.72,
+          metalness: 0.0
+        });
+        const eyeMat = new THREE.MeshStandardMaterial({
+          color: 0x382433,
+          roughness: 0.5,
+          metalness: 0.0
+        });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.58, 0.32), hoodieMat);
+        torso.position.set(0, 0.31, 0);
+        torso.castShadow = true;
+        torso.receiveShadow = true;
+        upperBodyPivot.add(torso);
+
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.34), trimMat);
+        collar.position.set(0, 0.60, 0.01);
+        upperBodyPivot.add(collar);
+
+        const hem = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.34), trimMat);
+        hem.position.set(0, 0.035, 0);
+        upperBodyPivot.add(hem);
+
+        function createArmAssembly(sideSign) {
+          const shoulderPivot = new THREE.Group();
+          shoulderPivot.position.set(sideSign * 0.35, 0.54, 0);
+
+          const upperArmLen = 0.25;
+          const upperArmMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.16, upperArmLen, 0.17),
+            hoodieMat
+          );
+          upperArmMesh.position.set(0, -upperArmLen * 0.5, 0);
+          upperArmMesh.castShadow = true;
+          shoulderPivot.add(upperArmMesh);
+
+          const elbowPivot = new THREE.Group();
+          elbowPivot.position.set(0, -upperArmLen, 0);
+          shoulderPivot.add(elbowPivot);
+
+          const forearmLen = 0.24;
+          const forearmMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.145, forearmLen, 0.155),
+            hoodieMat
+          );
+          forearmMesh.position.set(0, -forearmLen * 0.5, 0);
+          forearmMesh.castShadow = true;
+          elbowPivot.add(forearmMesh);
+
+          const handMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.16), skinMat);
+          handMesh.position.set(0, -forearmLen - 0.04, 0.02);
+          handMesh.castShadow = true;
+          elbowPivot.add(handMesh);
+
+          return {
+            shoulderPivot: shoulderPivot,
+            elbowPivot: elbowPivot
+          };
+        }
+
+        const armL = createArmAssembly(-1);
+        const armR = createArmAssembly(1);
+        upperBodyPivot.add(armL.shoulderPivot);
+        upperBodyPivot.add(armR.shoulderPivot);
+
+        function createLegAssembly(sideSign) {
+          const thighPivot = new THREE.Group();
+          thighPivot.position.set(sideSign * 0.14, 0.0, 0);
+
+          const thighLen = 0.33;
+          const thighMesh = new THREE.Mesh(new THREE.BoxGeometry(0.20, thighLen, 0.21), pantsMat);
+          thighMesh.position.set(0, -thighLen * 0.5, 0);
+          thighMesh.castShadow = true;
+          thighPivot.add(thighMesh);
+
+          const kneePivot = new THREE.Group();
+          kneePivot.position.set(0, -thighLen, 0);
+          thighPivot.add(kneePivot);
+
+          const calfLen = 0.34;
+          const calfMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, calfLen, 0.19), pantsMat);
+          calfMesh.position.set(0, -calfLen * 0.5, 0);
+          calfMesh.castShadow = true;
+          kneePivot.add(calfMesh);
+
+          const shoeHeight = 0.065;
+          const shoeLocalY = -calfLen - shoeHeight * 0.5;
+          const shoeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.19, shoeHeight, 0.26), trimMat);
+          shoeMesh.position.set(0, shoeLocalY, 0.045);
+          shoeMesh.castShadow = true;
+          kneePivot.add(shoeMesh);
+
+          const legTotalHeight = thighLen + calfLen + shoeHeight;
+
+          return {
+            thighPivot: thighPivot,
+            kneePivot: kneePivot,
+            thighLen: thighLen,
+            calfLen: calfLen,
+            shoeHeight: shoeHeight,
+            legTotalHeight: legTotalHeight
+          };
+        }
+
+        const legL = createLegAssembly(-1);
+        const legR = createLegAssembly(1);
+        hipPivot.add(legL.thighPivot);
+        hipPivot.add(legR.thighPivot);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.84, 0);
+        upperBodyPivot.add(headGroup);
+
+        const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinMat);
+        headMesh.castShadow = true;
+        headGroup.add(headMesh);
+
+        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.15, 0.46), hairMat);
+        hairTop.position.set(0, 0.17, -0.01);
+        hairTop.castShadow = true;
+        headGroup.add(hairTop);
+
+        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.40, 0.13), hairMat);
+        hairBack.position.set(0, -0.02, -0.19);
+        hairBack.castShadow = true;
+        headGroup.add(hairBack);
+
+        const hairSideL = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.34, 0.42), hairMat);
+        hairSideL.position.set(-0.20, -0.01, -0.01);
+        headGroup.add(hairSideL);
+
+        const hairSideR = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.34, 0.42), hairMat);
+        hairSideR.position.set(0.20, -0.01, -0.01);
+        headGroup.add(hairSideR);
+
+        const eyeGeo = new THREE.BoxGeometry(0.052, 0.07, 0.03);
+        const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+        eyeL.position.set(-0.09, 0.01, 0.215);
+        headGroup.add(eyeL);
+
+        const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+        eyeR.position.set(0.09, 0.01, 0.215);
+        headGroup.add(eyeR);
+
+        const heldPlateGroup = new THREE.Group();
+        heldPlateGroup.position.set(0, 0.28, 0.52);
+        heldPlateGroup.visible = false;
+        const heldDisc = createPlateMesh(THREE, 0xd17997, 0.30);
+        heldPlateGroup.add(heldDisc);
+
+        const heldSlotsContainer = new THREE.Group();
+        heldSlotsContainer.position.set(0, MINI_PLATE_SPECS.thickness, 0);
+        heldPlateGroup.add(heldSlotsContainer);
+        upperBodyPivot.add(heldPlateGroup);
+
+        return {
+          root: root,
+          hipPivot: hipPivot,
+          upperBodyPivot: upperBodyPivot,
+          armL: armL,
+          armR: armR,
+          legL: legL,
+          legR: legR,
+          headGroup: headGroup,
+          eyeL: eyeL,
+          eyeR: eyeR,
+          heldPlateGroup: heldPlateGroup,
+          heldSlotsContainer: heldSlotsContainer
+        };
+      }
+
+      function clearObject3DChildren(group) {
+        if (!group) return;
+        while (group.children.length > 0) {
+          const child = group.children[0];
+          group.remove(child);
+          child.traverse(function (node) {
+            if (node.isMesh) {
+              if (node.geometry && typeof node.geometry.dispose === "function") {
+                node.geometry.dispose();
+              }
+              if (node.material) {
+                if (Array.isArray(node.material)) {
+                  for (let m = 0; m < node.material.length; m++) {
+                    if (node.material[m] && typeof node.material[m].dispose === "function") {
+                      node.material[m].dispose();
+                    }
+                  }
+                } else if (typeof node.material.dispose === "function") {
+                  node.material.dispose();
+                }
+              }
+            }
+          });
+        }
+      }
+
+      function populate2x2Slots(THREE, container, items, cellOffset, plateIndex) {
+        clearObject3DChildren(container);
+        const offsets = [
+          [-cellOffset, -cellOffset],
+          [ cellOffset, -cellOffset],
+          [-cellOffset,  cellOffset],
+          [ cellOffset,  cellOffset]
+        ];
+        for (let i = 0; i < items.length && i < MAX_PLATE_SLOTS; i++) {
+          const dType = items[i];
+          const bite = createSquareDessertBiteMesh(THREE, dType, 0.135);
+          bite.position.set(offsets[i][0], 0, offsets[i][1]);
+          if (typeof plateIndex === "number") {
+            bite.traverse(function (node) {
+              if (node.isMesh) {
+                node.userData.pickKind = "table-dessert";
+                node.userData.tablePlateIndex = plateIndex;
+                node.userData.tableSlotIndex = i;
+                if (threeCtx && threeCtx.pickTargets && threeCtx.pickTargets.indexOf(node) === -1) {
+                  threeCtx.pickTargets.push(node);
+                }
+              }
+            });
+          }
+          container.add(bite);
+        }
+      }
+
+      function syncStationPlateStack() {
+        try {
+          if (!threeCtx || !threeCtx.stationPlates) return;
+          const count = clamp(state.plate.stackCount, 0, threeCtx.stationPlates.length);
+          for (let i = 0; i < threeCtx.stationPlates.length; i++) {
+            const pMesh = threeCtx.stationPlates[i];
+            if (!pMesh) continue;
+            pMesh.visible = i < count;
+            pMesh.position.set(
+              plateStation.x,
+              plateStation.topY + i * 0.024,
+              plateStation.z
+            );
+            pMesh.rotation.set(0, i * 0.14, 0);
+            pMesh.scale.set(1, 1, 1);
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function syncHeldPlateVisuals() {
+        try {
+          if (!threeCtx || !threeCtx.avatarRig) return;
+          const rig = threeCtx.avatarRig;
+          rig.heldPlateGroup.visible = Boolean(state.plate.held);
+          if (!state.plate.held) {
+            clearObject3DChildren(rig.heldSlotsContainer);
+            return;
+          }
+          populate2x2Slots(threeCtx.THREE, rig.heldSlotsContainer, state.plate.heldItems, 0.082);
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function syncDiningTableProps() {
+        try {
+          if (!threeCtx || !threeCtx.diningProps) return;
+          const dp = threeCtx.diningProps;
+          const THREE = threeCtx.THREE;
+
+          for (let idx = 0; idx < dp.tablePlateSlotsList.length; idx++) {
+            const slotObj = dp.tablePlateSlotsList[idx];
+            const items = state.plate.tablePlates[idx];
+            const isPlaced = Array.isArray(items);
+            slotObj.group.visible = isPlaced;
+            if (isPlaced) {
+              populate2x2Slots(THREE, slotObj.itemsContainer, items, 0.075, idx);
+            } else {
+              clearObject3DChildren(slotObj.itemsContainer);
+            }
+          }
+
+          const hasServing = hasActiveMiniServing();
+          dp.miniPlateGroup.visible = hasServing;
+          clearObject3DChildren(dp.miniPlateItemHolder);
+
+          if (hasServing) {
+            const biteMesh = createSquareDessertBiteMesh(THREE, state.plate.servingDessert, 0.145);
+            const scaleY = state.plate.biteCount >= 1 ? 0.5 : 1.0;
+            biteMesh.scale.set(1.0, scaleY, 1.0);
+            dp.miniPlateItemHolder.add(biteMesh);
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function spawnBurst(x, y, z, hexColor, count) {
+        try {
+          if (!threeCtx || !threeCtx.scene) return;
+          const THREE = threeCtx.THREE;
+          const n = Math.min(16, Math.max(3, count || 8));
+          const mat = new THREE.MeshStandardMaterial({
+            color: hexColor || 0xd17997,
+            roughness: 0.65,
+            metalness: 0.0
+          });
+          const geo = new THREE.BoxGeometry(0.05, 0.05, 0.05);
+
+          for (let i = 0; i < n; i++) {
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            threeCtx.scene.add(mesh);
+
+            const angle = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
+            const speed = 0.75 + Math.random() * 1.1;
+            state.particles.push({
+              mesh: mesh,
+              vx: Math.cos(angle) * speed,
+              vy: 1.4 + Math.random() * 1.3,
+              vz: Math.sin(angle) * speed,
+              life: 0.42 + Math.random() * 0.22,
+              maxLife: 0.64
+            });
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function buildPastelRoom(THREE, scene) {
+        const spanX = ROOM_BOUNDS.maxX - ROOM_BOUNDS.minX;
+        const spanZ = ROOM_BOUNDS.maxZ - ROOM_BOUNDS.minZ;
+        const centerX = (ROOM_BOUNDS.minX + ROOM_BOUNDS.maxX) * 0.5;
+        const centerZ = (ROOM_BOUNDS.minZ + ROOM_BOUNDS.maxZ) * 0.5;
+
+        const floorTex = createWoodFloorTexture(THREE);
+        const floorGeo = new THREE.PlaneGeometry(spanX, spanZ);
+        floorGeo.rotateX(-Math.PI * 0.5);
+        const floorMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: floorTex,
+          roughness: 0.84,
+          metalness: 0.0
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.position.set(centerX, 0, centerZ);
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const wallMat = new THREE.MeshStandardMaterial({
+          color: 0xf6e8df,
+          roughness: 0.88,
+          metalness: 0.0
+        });
+        const sideWallMat = new THREE.MeshStandardMaterial({
+          color: 0xe8f0f6,
+          roughness: 0.88,
+          metalness: 0.0
+        });
+        const accentWallMat = new THREE.MeshStandardMaterial({
+          color: 0xf2e7f5,
+          roughness: 0.88,
+          metalness: 0.0
+        });
+
+        const wt = ROOM_BOUNDS.wallThickness;
+        const wh = ROOM_BOUNDS.wallHeight;
+
+        const backWall = new THREE.Mesh(
+          new THREE.BoxGeometry(spanX + wt * 2, wh, wt),
+          wallMat
+        );
+        backWall.position.set(centerX, wh * 0.5, ROOM_BOUNDS.minZ - wt * 0.5);
+        backWall.receiveShadow = true;
+        scene.add(backWall);
+
+        const frontWall = new THREE.Mesh(
+          new THREE.BoxGeometry(spanX + wt * 2, wh, wt),
+          accentWallMat
+        );
+        frontWall.position.set(centerX, wh * 0.5, ROOM_BOUNDS.maxZ + wt * 0.5);
+        frontWall.receiveShadow = true;
+        scene.add(frontWall);
+
+        const leftWall = new THREE.Mesh(
+          new THREE.BoxGeometry(wt, wh, spanZ + wt * 2),
+          sideWallMat
+        );
+        leftWall.position.set(ROOM_BOUNDS.minX - wt * 0.5, wh * 0.5, centerZ);
+        leftWall.receiveShadow = true;
+        scene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(
+          new THREE.BoxGeometry(wt, wh, spanZ + wt * 2),
+          sideWallMat
+        );
+        rightWall.position.set(ROOM_BOUNDS.maxX + wt * 0.5, wh * 0.5, centerZ);
+        rightWall.receiveShadow = true;
+        scene.add(rightWall);
+
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: 0xb98358,
+          roughness: 0.8,
+          metalness: 0.02
+        });
+        const trimH = 0.24;
+        const trimT = 0.06;
+
+        const backTrim = new THREE.Mesh(new THREE.BoxGeometry(spanX, trimH, trimT), trimMat);
+        backTrim.position.set(centerX, trimH * 0.5, ROOM_BOUNDS.minZ + trimT * 0.5);
+        backTrim.receiveShadow = true;
+        scene.add(backTrim);
+
+        const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(spanX, trimH, trimT), trimMat);
+        frontTrim.position.set(centerX, trimH * 0.5, ROOM_BOUNDS.maxZ - trimT * 0.5);
+        frontTrim.receiveShadow = true;
+        scene.add(frontTrim);
+
+        const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(trimT, trimH, spanZ), trimMat);
+        leftTrim.position.set(ROOM_BOUNDS.minX + trimT * 0.5, trimH * 0.5, centerZ);
+        leftTrim.receiveShadow = true;
+        scene.add(leftTrim);
+
+        const rightTrim = new THREE.Mesh(new THREE.BoxGeometry(trimT, trimH, spanZ), trimMat);
+        rightTrim.position.set(ROOM_BOUNDS.maxX - trimT * 0.5, trimH * 0.5, centerZ);
+        rightTrim.receiveShadow = true;
+        scene.add(rightTrim);
+
+        const pickTargets = [];
+
+        const stationMesh = createTableMesh(
+          THREE,
+          plateStation.width,
+          plateStation.topY,
+          plateStation.depth,
+          0xc0ded4,
+          0x70a692
+        );
+        stationMesh.position.set(plateStation.x, 0, plateStation.z);
+        stationMesh.traverse(function (node) {
+          if (node.isMesh) {
+            node.userData.pickKind = "plate";
+            pickTargets.push(node);
+          }
+        });
+        scene.add(stationMesh);
+
+        const diningProps = createDiningTableAndChair(THREE);
+        diningProps.group.traverse(function (node) {
+          if (node.isMesh) {
+            node.userData.pickKind = "dining";
+            pickTargets.push(node);
+          }
+        });
+        scene.add(diningProps.group);
+
+        const stationPlates = [];
+        for (let p = 0; p < 6; p++) {
+          const rimHex = p % 2 === 0 ? 0xd17997 : 0x6ab399;
+          const plateMesh = createPlateMesh(THREE, rimHex, 0.28);
+          plateMesh.traverse(function (node) {
+            if (node.isMesh) {
+              node.userData.pickKind = "plate";
+              pickTargets.push(node);
+            }
+          });
+          scene.add(plateMesh);
+          stationPlates.push(plateMesh);
+        }
+
+        for (let t = 0; t < buffetTables.length; t++) {
+          const tbl = buffetTables[t];
+          const tMesh = createTableMesh(THREE, tbl.width, tbl.topY, tbl.depth, tbl.topHex, tbl.rimHex);
+          tMesh.position.set(tbl.x, 0, tbl.z);
+          scene.add(tMesh);
+        }
+
+        for (let d = 0; d < state.desserts.length; d++) {
+          const item = state.desserts[d];
+          const spec = DESSERT_SLOT_SPECS[d];
+
+          const trayGroup = createSculptedDessertTray(THREE, spec, item.type);
+          scene.add(trayGroup);
+
+          const miniSize = item.size * 0.52;
+          const gridCoord = 0.20;
+          const miniOffsets = [
+            [-gridCoord, -gridCoord],
+            [ gridCoord, -gridCoord],
+            [-gridCoord,  gridCoord],
+            [ gridCoord,  gridCoord]
+          ];
+          const linerTopY = spec.trayY + 0.043;
+          for (let m = 0; m < miniOffsets.length; m++) {
+            const co = miniOffsets[m];
+            const rx = co[0] * Math.cos(spec.homeYaw) - co[1] * Math.sin(spec.homeYaw);
+            const rz = co[0] * Math.sin(spec.homeYaw) + co[1] * Math.cos(spec.homeYaw);
+            const trayCompanion = createSquareDessertBiteMesh(THREE, item.type, miniSize);
+            trayCompanion.position.set(spec.trayX + rx, linerTopY, spec.trayZ + rz);
+            trayCompanion.rotation.set(0, spec.homeYaw, 0);
+            trayCompanion.castShadow = true;
+            trayCompanion.receiveShadow = true;
+            scene.add(trayCompanion);
+          }
+
+          const biteMesh = createSquareDessertBiteMesh(THREE, item.type, item.size);
+          biteMesh.position.set(item.homeX, item.homeY, item.homeZ);
+          biteMesh.rotation.set(0, item.homeYaw, 0);
+          biteMesh.scale.set(1, 1, 1);
+          biteMesh.traverse(function (node) {
+            if (node.isMesh) {
+              node.userData.pickKind = "dessert";
+              node.userData.dessertItem = item;
+              pickTargets.push(node);
+            }
+          });
+          scene.add(biteMesh);
+          item.meshGroup = biteMesh;
+        }
+
+        return {
+          stationPlates: stationPlates,
+          pickTargets: pickTargets,
+          diningProps: diningProps
+        };
+      }
+
+      function disposeThreeContext() {
+        if (animFrameId !== null) {
+          window.cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+        if (!threeCtx) return;
+
+        try {
+          for (let p = state.particles.length - 1; p >= 0; p--) {
+            const pt = state.particles[p];
+            if (pt && pt.mesh && threeCtx.scene) {
+              threeCtx.scene.remove(pt.mesh);
+            }
+            state.particles.splice(p, 1);
+          }
+
+          if (threeCtx.scene) {
+            const disposedMats = new Set();
+            threeCtx.scene.traverse(function (obj) {
+              if (obj.isMesh) {
+                if (obj.geometry && typeof obj.geometry.dispose === "function") {
+                  obj.geometry.dispose();
+                }
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                for (let i = 0; i < mats.length; i++) {
+                  const mat = mats[i];
+                  if (!mat || disposedMats.has(mat)) continue;
+                  disposedMats.add(mat);
+                  const texKeys = ["map", "bumpMap", "roughnessMap", "normalMap", "emissiveMap"];
+                  for (let k = 0; k < texKeys.length; k++) {
+                    const tex = mat[texKeys[k]];
+                    if (tex && typeof tex.dispose === "function") {
+                      tex.dispose();
+                    }
+                  }
+                  if (typeof mat.dispose === "function") {
+                    mat.dispose();
+                  }
+                }
+              }
+            });
+          }
+
+          for (const texKey in proceduralDessertTexCache) {
+            const bundle = proceduralDessertTexCache[texKey];
+            if (bundle) {
+              if (bundle.map && typeof bundle.map.dispose === "function") bundle.map.dispose();
+              if (bundle.bumpMap && typeof bundle.bumpMap.dispose === "function")
+                bundle.bumpMap.dispose();
+              if (bundle.roughnessMap && typeof bundle.roughnessMap.dispose === "function")
+                bundle.roughnessMap.dispose();
+            }
+            delete proceduralDessertTexCache[texKey];
+          }
+
+          if (threeCtx.renderer && typeof threeCtx.renderer.dispose === "function") {
+            threeCtx.renderer.dispose();
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+
+        for (let i = 0; i < state.desserts.length; i++) {
+          state.desserts[i].meshGroup = null;
+        }
+        threeCtx = null;
+        if (floatingPrompt) {
+          floatingPrompt.style.display = "none";
+        }
+      }
+
+      function handleWebGLContextLost(event) {
+        try {
+          if (event && typeof event.preventDefault === "function") {
+            event.preventDefault();
+          }
+        } catch (_e) {}
+        contextLost = true;
+        releaseJoystick();
+        clearCanvasPointers();
+        if (animFrameId !== null) {
+          window.cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+        showRecovery(
+          "Konteks WebGL terputus sementara oleh browser. Klik 'Muat Ulang 3D' untuk memulihkan adegan.",
+          runSelfCheckDiagnostics()
+        );
+      }
+
+      function handleWebGLContextRestored() {
+        contextLost = false;
+        if (disposed) return;
+        hideRecovery();
+        initThreeExperience(false);
+        showToast("Adegan 3D berhasil dipulihkan!");
+      }
+
+      function bindCanvasEvents() {
+        if (!canvas || canvasEventsBound) return;
+        canvasEventsBound = true;
+        canvas.addEventListener("webglcontextlost", handleWebGLContextLost, false);
+        canvas.addEventListener("webglcontextrestored", handleWebGLContextRestored, false);
+      }
+
+      function initThreeExperience(forceReloadCdn) {
+        if (disposed) return;
+        bindCanvasEvents();
+
+        if (contextLost) {
+          showRecovery(
+            "Konteks WebGL sedang terputus. Klik 'Muat Ulang 3D' untuk mencoba lagi.",
+            runSelfCheckDiagnostics()
+          );
+          return;
+        }
+
+        if (!hasWebGLSupport()) {
+          showRecovery(
+            "WebGL tidak aktif atau tidak didukung di browser/pratinjau ini. Klik 'Muat Ulang 3D' setelah memeriksa status WebGL.",
+            runSelfCheckDiagnostics()
+          );
+          return;
+        }
+
+        ensureThreeLibrary(Boolean(forceReloadCdn))
+          .then(function (THREE) {
+            if (disposed || contextLost) return;
+            disposeThreeContext();
+
+            try {
+              const scene = new THREE.Scene();
+              scene.background = new THREE.Color(0xe8dce4);
+
+              const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 60);
+
+              const renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                antialias: true,
+                preserveDrawingBuffer: false,
+                powerPreference: "default"
+              });
+              renderer.shadowMap.enabled = true;
+              renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+              if (
+                renderer.toneMapping !== undefined &&
+                THREE.ACESFilmicToneMapping !== undefined
+              ) {
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 0.85;
+              }
+              if (renderer.outputEncoding !== undefined && THREE.sRGBEncoding !== undefined) {
+                renderer.outputEncoding = THREE.sRGBEncoding;
+              }
+
+              const hemiLight = new THREE.HemisphereLight(0xf6ebe4, 0xd8c3ae, 0.68);
+              hemiLight.position.set(0, 10, 0);
+              scene.add(hemiLight);
+
+              const dirLight = new THREE.DirectionalLight(0xfff4ee, 0.46);
+              dirLight.position.set(4.5, 9.5, 5.5);
+              dirLight.castShadow = true;
+              dirLight.shadow.bias = -0.0005;
+              dirLight.shadow.normalBias = 0.02;
+              dirLight.shadow.mapSize.width = 1024;
+              dirLight.shadow.mapSize.height = 1024;
+              dirLight.shadow.camera.near = 1;
+              dirLight.shadow.camera.far = 26;
+              const dCam = 9.0;
+              dirLight.shadow.camera.left = -dCam;
+              dirLight.shadow.camera.right = dCam;
+              dirLight.shadow.camera.top = dCam;
+              dirLight.shadow.camera.bottom = -dCam;
+              scene.add(dirLight);
+
+              const fillRimLight = new THREE.DirectionalLight(0xeaf2f8, 0.24);
+              fillRimLight.position.set(-5.0, 5.5, -5.5);
+              scene.add(fillRimLight);
+
+              const builtRoom = buildPastelRoom(THREE, scene);
+              const avatarRig = createRobloxAvatarRig(THREE);
+              scene.add(avatarRig.root);
+
+              threeCtx = {
+                THREE: THREE,
+                scene: scene,
+                camera: camera,
+                renderer: renderer,
+                stationPlates: builtRoom.stationPlates,
+                pickTargets: builtRoom.pickTargets,
+                raycaster: new THREE.Raycaster(),
+                avatarRoot: avatarRig.root,
+                avatarRig: avatarRig,
+                diningProps: builtRoom.diningProps
+              };
+
+              hideRecovery();
+              syncStationPlateStack();
+              syncHeldPlateVisuals();
+              syncDiningTableProps();
+              respawnAllDessertSlots();
+              resizeThreeViewport();
+              syncHUD();
+              evaluateNearbyTarget();
+
+              lastFrameTs = performance.now();
+              animFrameId = window.requestAnimationFrame(loopThree);
+            } catch (err) {
+              disposeThreeContext();
+              const errMsg = err && err.message ? String(err.message) : "kesalahan renderer";
+              lastDiagnostic = "Renderer error: " + errMsg.slice(0, 90);
+              showRecovery(
+                "Gagal menyiapkan renderer 3D. Klik 'Muat Ulang 3D' untuk mencoba lagi.",
+                runSelfCheckDiagnostics()
+              );
+            }
+          })
+          .catch(function (err) {
+            if (disposed) return;
+            disposeThreeContext();
+            const errMsg = err && err.message ? String(err.message) : "unpkg & jsdelivr gagal";
+            lastDiagnostic = "CDN error: " + errMsg.slice(0, 90);
+            showRecovery(
+              "Pustaka Three.js belum dapat dimuat dari unpkg maupun jsdelivr. Klik 'Muat Ulang 3D' untuk mencoba lagi.",
+              runSelfCheckDiagnostics()
+            );
+          });
+      }
+
+      // =========================================================================
+      // 8. FLOATING 3D PROMPTS & FRAME LOOP WITH STRICT DELTA CLAMPING
+      // =========================================================================
+      function evaluateNearbyTarget() {
+        try {
+          const px = state.player.x;
+          const pz = state.player.z;
+
+          let bestDessert = null;
+          let bestDist = Infinity;
+
+          for (let i = 0; i < state.desserts.length; i++) {
+            const d = state.desserts[i];
+            if (!d.present) continue;
+            const dist = Math.hypot(d.homeX - px, d.homeZ - pz);
+            if (dist <= d.interactRadius && dist < bestDist) {
+              bestDist = dist;
+              bestDessert = d;
+            }
+          }
+
+          const plateDist = Math.hypot(plateStation.x - px, plateStation.z - pz);
+          const nearPlate =
+            !state.plate.held &&
+            state.plate.tablePlates.length < MAX_TABLE_PLATES &&
+            plateDist <= plateStation.interactRadius;
+
+          const chairDist = Math.hypot(DINING_LAYOUT.chairX - px, DINING_LAYOUT.chairZ - pz);
+          const tableDist = Math.hypot(diningZone.tableX - px, diningZone.tableZ - pz);
+          const nearChair = chairDist <= diningZone.interactRadius + 0.35;
+          const nearDining = nearChair || tableDist <= diningZone.interactRadius + 0.25;
+
+          const hasServing = hasActiveMiniServing();
+          const hasTablePlates = state.plate.tablePlates.length > 0;
+          const firstAvail = findFirstAvailableTableDessert();
+
+          if (bestDessert && (!nearPlate || bestDist <= plateDist)) {
+            state.nearby.type = "dessert";
+            state.nearby.dessert = bestDessert;
+            state.nearby.worldX = bestDessert.homeX;
+            state.nearby.worldY = bestDessert.homeY + 0.42;
+            state.nearby.worldZ = bestDessert.homeZ;
+          } else if (nearPlate) {
+            state.nearby.type = "plate";
+            state.nearby.dessert = null;
+            state.nearby.worldX = plateStation.x;
+            state.nearby.worldY = plateStation.topY + 0.48;
+            state.nearby.worldZ = plateStation.z;
+          } else if (
+            state.plate.held &&
+            state.plate.tablePlates.length < MAX_TABLE_PLATES &&
+            nearDining
+          ) {
+            state.nearby.type = "place-plate";
+            state.nearby.dessert = null;
+            state.nearby.worldX = diningZone.tableX;
+            state.nearby.worldY = diningZone.tableTopY + 0.42;
+            state.nearby.worldZ = diningZone.tableZ;
+          } else if (!state.player.seated && nearChair) {
+            state.nearby.type = "sit-chair";
+            state.nearby.dessert = null;
+            state.nearby.worldX = DINING_LAYOUT.chairX;
+            state.nearby.worldY = DINING_LAYOUT.seatTopY + CHAIR_SPECS.backHeight + 0.42;
+            state.nearby.worldZ = DINING_LAYOUT.chairZ;
+          } else if (hasTablePlates && hasServing && (state.player.seated || nearDining)) {
+            state.nearby.type = "eat";
+            state.nearby.dessert = null;
+            state.nearby.worldX = DINING_LAYOUT.miniPlateX;
+            state.nearby.worldY = DINING_LAYOUT.miniPlateSurfaceY + 0.34;
+            state.nearby.worldZ = DINING_LAYOUT.miniPlateZ;
+          } else if (
+            hasTablePlates &&
+            !hasServing &&
+            firstAvail &&
+            (state.player.seated || nearDining)
+          ) {
+            state.nearby.type = "pick-table-dessert";
+            state.nearby.dessert = null;
+            const spot = DINING_LAYOUT.tablePlateSpots[firstAvail.plateIndex];
+            state.nearby.worldX = spot.x;
+            state.nearby.worldY = diningZone.tableTopY + 0.36;
+            state.nearby.worldZ = spot.z;
+          } else if (!state.player.seated && nearDining) {
+            state.nearby.type = "sit-chair";
+            state.nearby.dessert = null;
+            state.nearby.worldX = DINING_LAYOUT.chairX;
+            state.nearby.worldY = DINING_LAYOUT.seatTopY + CHAIR_SPECS.backHeight + 0.42;
+            state.nearby.worldZ = DINING_LAYOUT.chairZ;
+          } else {
+            state.nearby.type = null;
+            state.nearby.dessert = null;
+          }
+
+          updateFloatingPromptPosition();
+        } catch (_e) {
+          state.nearby.type = null;
+          state.nearby.dessert = null;
+          if (floatingPrompt) floatingPrompt.style.display = "none";
+        }
+      }
+
+      function updateFloatingPromptPosition() {
+        try {
+          if (!floatingPrompt || !threeCtx || !threeCtx.camera) return;
+          if (!state.nearby.type) {
+            floatingPrompt.style.display = "none";
+            return;
+          }
+
+          const THREE = threeCtx.THREE;
+          const vec = new THREE.Vector3(
+            state.nearby.worldX,
+            state.nearby.worldY,
+            state.nearby.worldZ
+          );
+          vec.project(threeCtx.camera);
+
+          if (vec.z > 1 || vec.z < -1) {
+            floatingPrompt.style.display = "none";
+            return;
+          }
+
+          const w = state.viewport.width;
+          const h = state.viewport.height;
+          const sx = (vec.x * 0.5 + 0.5) * w;
+          const sy = (-vec.y * 0.5 + 0.5) * h;
+
+          floatingPrompt.classList.remove("mint-mode", "eat-mode", "has-dessert-name");
+          if (floatingDessertName) {
+            floatingDessertName.textContent = "";
+          }
+
+          if (state.nearby.type === "plate") {
+            if (floatingActionPill) floatingActionPill.textContent = "ambil piring";
+            floatingPrompt.classList.add("mint-mode");
+          } else if (state.nearby.type === "dessert") {
+            if (state.nearby.dessert && state.nearby.dessert.type && floatingDessertName) {
+              floatingDessertName.textContent = state.nearby.dessert.type.name;
+              floatingPrompt.classList.add("has-dessert-name");
+            }
+            if (floatingActionPill) floatingActionPill.textContent = "ambil dessert";
+          } else if (state.nearby.type === "place-plate") {
+            if (floatingActionPill) {
+              floatingActionPill.textContent =
+                state.plate.tablePlates.length === 0 ? "taruh piring" : "taruh piring ke-2";
+            }
+            floatingPrompt.classList.add("mint-mode");
+          } else if (state.nearby.type === "sit-chair") {
+            if (floatingActionPill) floatingActionPill.textContent = "duduk";
+            floatingPrompt.classList.add("mint-mode");
+          } else if (state.nearby.type === "pick-table-dessert") {
+            const firstAvail = findFirstAvailableTableDessert();
+            if (firstAvail && floatingDessertName) {
+              floatingDessertName.textContent = firstAvail.dessertType.name;
+              floatingPrompt.classList.add("has-dessert-name");
+            }
+            if (floatingActionPill) floatingActionPill.textContent = "ambil ke piring kecil";
+          } else if (state.nearby.type === "eat") {
+            if (state.plate.servingDessert && floatingDessertName) {
+              floatingDessertName.textContent =
+                state.plate.servingDessert.name +
+                " (suap " +
+                state.plate.biteCount +
+                "/" +
+                state.plate.maxBites +
+                ")";
+              floatingPrompt.classList.add("has-dessert-name");
+            }
+            if (floatingActionPill) floatingActionPill.textContent = "suap";
+            floatingPrompt.classList.add("eat-mode");
+          }
+
+          floatingPrompt.style.display = "inline-flex";
+          floatingPrompt.style.left = sx.toFixed(1) + "px";
+          floatingPrompt.style.top = sy.toFixed(1) + "px";
+        } catch (_e) {
+          if (floatingPrompt) floatingPrompt.style.display = "none";
+        }
+      }
+
+      function handleCanvasTap(tapX, tapY) {
+        try {
+          if (!threeCtx || !threeCtx.raycaster || !threeCtx.camera || !threeCtx.pickTargets) {
+            return;
+          }
+
+          const w = Math.max(1, state.viewport.width);
+          const h = Math.max(1, state.viewport.height);
+          const ndcX = (tapX / w) * 2 - 1;
+          const ndcY = -(tapY / h) * 2 + 1;
+
+          const THREE = threeCtx.THREE;
+          const pointerNdc = new THREE.Vector2(ndcX, ndcY);
+          threeCtx.raycaster.setFromCamera(pointerNdc, threeCtx.camera);
+
+          const hits = threeCtx.raycaster.intersectObjects(threeCtx.pickTargets, false);
+          for (let i = 0; i < hits.length; i++) {
+            const obj = hits[i].object;
+            if (!obj || !obj.visible) continue;
+            const kind = obj.userData && obj.userData.pickKind;
+
+            if (kind === "dessert" && obj.userData.dessertItem) {
+              const dItem = obj.userData.dessertItem;
+              if (!dItem.present) continue;
+              const dist = Math.hypot(dItem.homeX - state.player.x, dItem.homeZ - state.player.z);
+              if (dist <= dItem.interactRadius + 0.45) {
+                handleTakeDessert(dItem);
+              } else {
+                showToast("Dekati " + dItem.type.name + " dulu ya!");
+              }
+              return;
+            }
+
+            if (kind === "plate" && !state.plate.held) {
+              if (state.plate.tablePlates.length >= MAX_TABLE_PLATES) {
+                showToast("Meja makan sudah penuh (2/2 piring)!");
+                return;
+              }
+              const pDist = Math.hypot(
+                plateStation.x - state.player.x,
+                plateStation.z - state.player.z
+              );
+              if (pDist <= plateStation.interactRadius + 0.45) {
+                handleTakePlate();
+              } else {
+                showToast("Dekati meja piring dulu untuk 'ambil piring'!");
+              }
+              return;
+            }
+
+            if (kind === "table-dessert") {
+              const pIdx =
+                typeof obj.userData.tablePlateIndex === "number"
+                  ? obj.userData.tablePlateIndex
+                  : 0;
+              const sIdx =
+                typeof obj.userData.tableSlotIndex === "number"
+                  ? obj.userData.tableSlotIndex
+                  : 0;
+              handleSelectTableDessert(pIdx, sIdx);
+              return;
+            }
+
+            if (kind === "dining") {
+              const chairDist = Math.hypot(
+                DINING_LAYOUT.chairX - state.player.x,
+                DINING_LAYOUT.chairZ - state.player.z
+              );
+              const tableDist = Math.hypot(
+                diningZone.tableX - state.player.x,
+                diningZone.tableZ - state.player.z
+              );
+              const nearAnyDining =
+                chairDist <= diningZone.interactRadius + 0.55 ||
+                tableDist <= diningZone.interactRadius + 0.45;
+
+              if (!nearAnyDining) {
+                showToast("Dekati meja & kursi makan dulu ya!");
+                return;
+              }
+
+              if (state.plate.held && state.plate.tablePlates.length < MAX_TABLE_PLATES) {
+                handlePlaceHeldPlateOnTable();
+              } else if (!state.player.seated) {
+                handleSitOnChair();
+              } else if (hasActiveMiniServing()) {
+                handleEatMukbang();
+              } else if (getTotalTableDessertsCount() > 0) {
+                handleSelectTableDessert(-1, 0);
+              } else {
+                showToast("Kamu duduk manis di kursi menghadap meja makan.");
+              }
+              return;
+            }
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function updateThreeWorld(dt) {
+        const rawDt = isFiniteNum(dt) && dt > 0 ? dt : 0.016;
+        const safeDt = clamp(rawDt, 0.001, 0.05);
+        state.time += safeDt;
+
+        let moveScreenX = state.input.joyX;
+        let moveScreenForward = -state.input.joyY;
+
+        const keys = state.input.keys;
+        if (keys["KeyW"] || keys["ArrowUp"]) moveScreenForward += 1;
+        if (keys["KeyS"] || keys["ArrowDown"]) moveScreenForward -= 1;
+        if (keys["KeyD"] || keys["ArrowRight"]) moveScreenX += 1;
+        if (keys["KeyA"] || keys["ArrowLeft"]) moveScreenX -= 1;
+
+        const mag = Math.hypot(moveScreenX, moveScreenForward);
+        if (mag > 0.001) {
+          if (state.player.seated) {
+            state.player.seated = false;
+            state.player.y = 0.0;
+          }
+
+          const normX = clamp(moveScreenX / Math.max(1, mag), -1, 1);
+          const normFwd = clamp(moveScreenForward / Math.max(1, mag), -1, 1);
+
+          const camYaw = isFiniteNum(state.camera.yaw) ? state.camera.yaw : CAMERA_DEFAULT.yaw;
+          const fwdX = -Math.sin(camYaw);
+          const fwdZ = -Math.cos(camYaw);
+          const rightX = Math.cos(camYaw);
+          const rightZ = -Math.sin(camYaw);
+
+          const worldDirX = fwdX * normFwd + rightX * normX;
+          const worldDirZ = fwdZ * normFwd + rightZ * normX;
+          const worldLen = Math.hypot(worldDirX, worldDirZ) || 1;
+
+          const dirX = worldDirX / worldLen;
+          const dirZ = worldDirZ / worldLen;
+          const speedFactor = Math.min(1, mag);
+
+          const nextPos = resolveAvatarPosition(
+            state.player.x + dirX * state.player.moveSpeed * speedFactor * safeDt,
+            state.player.z + dirZ * state.player.moveSpeed * speedFactor * safeDt
+          );
+          state.player.x = nextPos.x;
+          state.player.z = nextPos.z;
+
+          const targetYaw = Math.atan2(dirX, dirZ);
+          let diff = targetYaw - state.player.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          state.player.yaw += diff * clamp(safeDt * 12, 0, 1);
+
+          state.player.walkPhase += safeDt * 10.5 * speedFactor;
+        } else {
+          state.player.walkPhase *= Math.pow(0.04, safeDt);
+        }
+
+        const followRate = clamp(safeDt * 9, 0, 1);
+        const desiredTarget = resolveAvatarPosition(
+          state.camera.targetX + (state.player.x - state.camera.targetX) * followRate,
+          state.camera.targetZ + (state.player.z - state.camera.targetZ) * followRate
+        );
+        state.camera.targetX = desiredTarget.x;
+        state.camera.targetZ = desiredTarget.z;
+        const desiredLookY = state.player.seated ? DINING_LAYOUT.seatTopY + 0.52 : 1.15;
+        state.camera.targetY += (desiredLookY - state.camera.targetY) * followRate;
+
+        // Smooth camera zoom distance interpolation toward targetDistance
+        const goalDist = clamp(
+          isFiniteNum(state.camera.targetDistance)
+            ? state.camera.targetDistance
+            : state.camera.distance,
+          CAM_MIN_DIST,
+          CAM_MAX_DIST
+        );
+        state.camera.targetDistance = goalDist;
+        const curDist = clamp(
+          isFiniteNum(state.camera.distance) ? state.camera.distance : goalDist,
+          CAM_MIN_DIST,
+          CAM_MAX_DIST
+        );
+        const zoomLerp = clamp(safeDt * 14, 0, 1);
+        const nextDist = clamp(curDist + (goalDist - curDist) * zoomLerp, CAM_MIN_DIST, CAM_MAX_DIST);
+        state.camera.distance = nextDist;
+
+        // Smooth forward close-up blend when distance approaches close-up threshold
+        const rawCloseT = smoothstep01(CAM_CLOSE_BLEND_START, CAM_CLOSE_BLEND_END, nextDist);
+        const blendLerp = clamp(safeDt * 10, 0, 1);
+        const curBlend = clamp(
+          isFiniteNum(state.camera.forwardBlend) ? state.camera.forwardBlend : 0,
+          0,
+          1
+        );
+        const nextBlend = clamp(curBlend + (rawCloseT - curBlend) * blendLerp, 0, 1);
+        state.camera.forwardBlend = nextBlend;
+
+        const safeCam = resolveSafeCameraPosition(
+          state.camera.targetX,
+          state.camera.targetY,
+          state.camera.targetZ,
+          state.player.x,
+          state.player.y,
+          state.player.z,
+          state.player.yaw,
+          state.player.seated,
+          state.camera.yaw,
+          state.camera.pitch,
+          nextDist,
+          nextBlend
+        );
+
+        threeCtx.camera.position.set(safeCam.x, safeCam.y, safeCam.z);
+        threeCtx.camera.lookAt(safeCam.lookX, safeCam.lookY, safeCam.lookZ);
+
+        if (state.plate.bounce > 0) {
+          state.plate.bounce = Math.max(0, state.plate.bounce - safeDt * 4.2);
+        }
+
+        if (state.player.eatTimer > 0) {
+          state.player.eatTimer = Math.max(0, state.player.eatTimer - safeDt);
+        }
+
+        // Non-inverted respawn progress clamped strictly in [0, 1]
+        for (let i = 0; i < state.desserts.length; i++) {
+          const item = state.desserts[i];
+          if (!item.present) {
+            item.respawnElapsed += safeDt;
+            const _progress = clamp(
+              item.respawnElapsed / Math.max(0.01, item.respawnDuration),
+              0,
+              1
+            );
+            if (_progress >= 1) {
+              respawnDessertSlot(item);
+              spawnBurst(item.homeX, item.homeY + 0.14, item.homeZ, item.type.toppingHex, 6);
+            }
+          } else if (item.meshGroup) {
+            const bobOffset = Math.sin(state.time * 2.5 + item.bobPhase) * 0.008;
+            const yawWiggle = Math.sin(state.time * 1.4 + item.bobPhase) * 0.03;
+            item.meshGroup.position.set(item.homeX, item.homeY + bobOffset, item.homeZ);
+            item.meshGroup.rotation.set(0, item.homeYaw + yawWiggle, 0);
+            item.meshGroup.scale.set(1, 1, 1);
+            item.meshGroup.visible = true;
+          }
+        }
+
+        const rig = threeCtx.avatarRig;
+        const isEating = state.player.eatTimer > 0;
+        const eatProg = isEating
+          ? 1 - clamp(state.player.eatTimer / state.player.eatDuration, 0, 1)
+          : 0;
+        const mukbangBounce = isEating ? Math.abs(Math.sin(eatProg * Math.PI * 5)) * 0.032 : 0;
+        const walkLift = state.player.seated
+          ? 0
+          : clamp(Math.abs(Math.sin(state.player.walkPhase)), 0, 1) * 0.014;
+
+        if (state.player.seated) {
+          rig.root.position.set(
+            DINING_LAYOUT.seatCenterX,
+            DINING_LAYOUT.seatTopY,
+            DINING_LAYOUT.seatCenterZ
+          );
+          rig.root.rotation.set(0, DINING_LAYOUT.seatYaw, 0);
+          rig.root.scale.set(1, 1, 1);
+          rig.hipPivot.position.set(0, 0.015, 0);
+
+          const thighBend = -Math.PI * 0.44;
+          const kneeBend = Math.PI * 0.44;
+          rig.legL.thighPivot.rotation.set(thighBend, 0, 0);
+          rig.legL.kneePivot.rotation.set(kneeBend, 0, 0);
+          rig.legR.thighPivot.rotation.set(thighBend, 0, 0);
+          rig.legR.kneePivot.rotation.set(kneeBend, 0, 0);
+
+          rig.upperBodyPivot.position.set(0, mukbangBounce * 0.2, 0);
+          rig.upperBodyPivot.rotation.set(0.08 + mukbangBounce * 0.35, 0, 0);
+
+          const biteReach = isEating ? Math.sin(eatProg * Math.PI * 4) * 0.14 : 0;
+          rig.armL.shoulderPivot.rotation.set(-0.52 - biteReach, 0, -0.10);
+          rig.armL.elbowPivot.rotation.set(-0.68 - biteReach * 0.8, 0, 0);
+          rig.armR.shoulderPivot.rotation.set(-0.52 - biteReach, 0, 0.10);
+          rig.armR.elbowPivot.rotation.set(-0.68 - biteReach * 0.8, 0, 0);
+        } else {
+          // Hip height derived directly from leg segments so shoe soles sit flush on floor y = 0.0
+          const standingHipY = rig.legL.legTotalHeight;
+          rig.root.position.set(state.player.x, 0.0, state.player.z);
+          rig.root.rotation.set(0, state.player.yaw, 0);
+          rig.root.scale.set(1, 1, 1);
+          rig.hipPivot.position.set(0, standingHipY + walkLift, 0);
+
+          const swing = Math.sin(state.player.walkPhase) * 0.34;
+          rig.legL.thighPivot.rotation.set(swing, 0, 0);
+          rig.legL.kneePivot.rotation.set(Math.max(0, -swing * 0.32), 0, 0);
+          rig.legR.thighPivot.rotation.set(-swing, 0, 0);
+          rig.legR.kneePivot.rotation.set(Math.max(0, swing * 0.32), 0, 0);
+
+          rig.upperBodyPivot.position.set(0, mukbangBounce * 0.2, 0);
+          rig.upperBodyPivot.rotation.set(0, 0, 0);
+
+          if (state.plate.held) {
+            rig.armL.shoulderPivot.rotation.set(-0.65 - mukbangBounce * 1.1, 0, -0.12);
+            rig.armL.elbowPivot.rotation.set(-0.55, 0, 0);
+            rig.armR.shoulderPivot.rotation.set(-0.65 - mukbangBounce * 1.1, 0, 0.12);
+            rig.armR.elbowPivot.rotation.set(-0.55, 0, 0);
+          } else {
+            const swingArm = Math.sin(state.player.walkPhase) * 0.42;
+            rig.armL.shoulderPivot.rotation.set(-swingArm * 0.72, 0, 0);
+            rig.armL.elbowPivot.rotation.set(-0.12, 0, 0);
+            rig.armR.shoulderPivot.rotation.set(swingArm * 0.72, 0, 0);
+            rig.armR.elbowPivot.rotation.set(-0.12, 0, 0);
+          }
+        }
+
+        rig.headGroup.position.set(0, 0.84 + mukbangBounce * 0.75, 0);
+        rig.headGroup.rotation.set(
+          (state.player.seated ? 0.08 : 0) +
+            (isEating ? -0.14 * Math.sin(eatProg * Math.PI * 5) : 0),
+          0,
+          0
+        );
+        const blinkScaleY = isEating ? 0.25 : 1;
+        rig.eyeL.scale.set(1, blinkScaleY, 1);
+        rig.eyeR.scale.set(1, blinkScaleY, 1);
+
+        if (state.plate.held) {
+          const bounceScale =
+            state.plate.bounce > 0 ? 1 + Math.sin(state.plate.bounce * Math.PI) * 0.12 : 1;
+          rig.heldPlateGroup.position.set(0, 0.28 + mukbangBounce * 0.4, 0.52);
+          rig.heldPlateGroup.rotation.set(0.08, 0, 0);
+          rig.heldPlateGroup.scale.set(bounceScale, 1, bounceScale);
+        }
+
+        for (let p = state.particles.length - 1; p >= 0; p--) {
+          const pt = state.particles[p];
+          pt.life -= safeDt;
+          if (pt.life <= 0) {
+            if (pt.mesh && threeCtx.scene) {
+              threeCtx.scene.remove(pt.mesh);
+              if (pt.mesh.geometry && typeof pt.mesh.geometry.dispose === "function") {
+                pt.mesh.geometry.dispose();
+              }
+              if (pt.mesh.material && typeof pt.mesh.material.dispose === "function") {
+                pt.mesh.material.dispose();
+              }
+            }
+            state.particles.splice(p, 1);
+            continue;
+          }
+          pt.vy -= 5.0 * safeDt;
+          const nx = pt.mesh.position.x + pt.vx * safeDt;
+          let ny = pt.mesh.position.y + pt.vy * safeDt;
+          const nz = pt.mesh.position.z + pt.vz * safeDt;
+          if (ny < 0.04) {
+            ny = 0.04;
+            pt.vy = Math.abs(pt.vy) * 0.35;
+          }
+          pt.mesh.position.set(nx, ny, nz);
+          pt.mesh.rotation.x += safeDt * 6;
+          pt.mesh.rotation.y += safeDt * 6;
+          const s = clamp(pt.life / pt.maxLife, 0.15, 1);
+          pt.mesh.scale.set(s, s, s);
+        }
+
+        evaluateNearbyTarget();
+      }
+
+      function loopThree(now) {
+        animFrameId = null;
+        if (disposed || !threeCtx || contextLost) return;
+
+        if (document.hidden) {
+          lastFrameTs = isFiniteNum(now) ? now : performance.now();
+          animFrameId = window.requestAnimationFrame(loopThree);
+          return;
+        }
+
+        try {
+          const ts = isFiniteNum(now) ? now : performance.now();
+          const rawDelta = (ts - lastFrameTs) / 1000;
+          lastFrameTs = ts;
+          const delta = clamp(rawDelta, 0.001, 0.05);
+
+          updateThreeWorld(delta);
+          if (!disposed && threeCtx && threeCtx.renderer && threeCtx.scene && threeCtx.camera) {
+            threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
+            updateFloatingPromptPosition();
+          }
+        } catch (err) {
+          disposeThreeContext();
+          const errMsg = err && err.message ? String(err.message) : "kesalahan saat render";
+          lastDiagnostic = "Loop error: " + errMsg.slice(0, 90);
+          showRecovery(
+            "Render 3D dihentikan sementara demi menjaga stabilitas halaman. Klik 'Muat Ulang 3D' untuk melanjutkan.",
+            runSelfCheckDiagnostics()
+          );
+          return;
+        }
+
+        if (!disposed && threeCtx && !contextLost) {
+          animFrameId = window.requestAnimationFrame(loopThree);
+        }
+      }
+
+      function resizeThreeViewport() {
+        try {
+          const rootEl = document.getElementById("game-root");
+          const rect = rootEl ? rootEl.getBoundingClientRect() : null;
+          const w = Math.max(1, Math.round((rect && rect.width) || window.innerWidth || 360));
+          const h = Math.max(1, Math.round((rect && rect.height) || window.innerHeight || 640));
+          const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+
+          state.viewport.width = w;
+          state.viewport.height = h;
+          state.viewport.dpr = dpr;
+
+          if (threeCtx && threeCtx.renderer && threeCtx.camera) {
+            threeCtx.camera.aspect = w / h;
+            threeCtx.camera.updateProjectionMatrix();
+            threeCtx.renderer.setPixelRatio(dpr);
+            threeCtx.renderer.setSize(w, h, false);
+          }
+          updateFloatingPromptPosition();
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function handleVisibilityChange() {
+        try {
+          if (document.hidden) {
+            releaseJoystick();
+            clearCanvasPointers();
+          } else {
+            lastFrameTs = performance.now();
+            resizeThreeViewport();
+            if (!disposed && !contextLost && !threeCtx) {
+              initThreeExperience(false);
+            }
+          }
+        } catch (_e) {
+          // Safe no-op
+        }
+      }
+
+      function bindLifecycleEvents() {
+        if (lifecycleEventsBound) return;
+        lifecycleEventsBound = true;
+
+        window.addEventListener("resize", resizeThreeViewport);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        window.addEventListener("beforeunload", function () {
+          disposed = true;
+          disposeThreeContext();
+        });
+      }
+
+      function startGameImmediately() {
+        bindCanvasEvents();
+        bindLifecycleEvents();
+        syncHUD();
+        initThreeExperience(false);
+        showToast("Dekati meja piring kiri untuk 'ambil piring'!");
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startGameImmediately, { once: true });
+      } else {
+        startGameImmediately();
+      }
+    })();
+  </script>
+</body>
+</html>
