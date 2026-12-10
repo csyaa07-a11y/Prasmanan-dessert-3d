@@ -1,0 +1,45 @@
+name: Build Android AAB
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-aab:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Capacitor & Add Android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Generate Release Keystore & Build AAB
+        run: |
+          cd android
+          keytool -genkeypair -v -keystore release-key.keystore -alias mukbang_key -keyalg RSA -keysize 2048 -validity 9125 -storepass android123 -keypass android123 -dname "CN=Prasmanan Dessert 3D, OU=Game, O=Creator, L=Bandung, S=West Java, C=ID"
+          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=release-key.keystore -Pandroid.injected.signing.store.password=android123 -Pandroid.injected.signing.key.alias=mukbang_key -Pandroid.injected.signing.key.password=android123
+
+      - name: Upload AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
